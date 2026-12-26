@@ -23,8 +23,8 @@ const moNhanh = s => {
 };
 
 // ---------- Chuyển mục và vẽ ----------
-const VE = { 'tong-quan': veTong, lich: veLich, 'nhac-viec': veNhac, 'tap-trung': () => veTap(), 'mon-hoc': veMon, 'the-on': veOn, 'cap-nhat': veCap, 'ghi-chu': veGhi, 'chi-tieu': veChi, 'giao-dien': veGiaoDien };
-const di = v => { v = VE[v] ? v : 'tong-quan'; if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } } const doiMuc = S.v !== v; S.v = v; if (doiMuc && v === 'giao-dien') $('#gd')._sg = ''; if (doiMuc) scrollTo(0, 0); layCan(); ve(); };
+const VE = { 'tong-quan': veTong, lich: veLich, 'nhac-viec': veNhac, 'tap-trung': () => veTap(), 'mon-hoc': veMon, 'tai-lieu': veTaiLieu, 'the-on': veOn, 'cap-nhat': veCap, 'ghi-chu': veGhi, 'chi-tieu': veChi, 'giao-dien': veGiaoDien };
+const di = v => { v = VE[v] ? v : 'tong-quan'; if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } } const doiMuc = S.v !== v; S.v = v; if (doiMuc && v === 'tai-lieu') setTimeout(tvCan, 0); if (doiMuc && v === 'giao-dien') $('#gd')._sg = ''; if (doiMuc) scrollTo(0, 0); layCan(); ve(); };
 const noiLai = async () => {
   if (RIENG && RIENG.ma && !RIENG.con()) return RIENG.vao();
   if (!mcp && window.claude && claude.use) mcp = await claude.use('mcp').catch(() => null);
@@ -59,7 +59,7 @@ $('#nhoxep').onclick = () => moXep(); $('#nhoxep').prepend(ic('sao'));
 $('#fnhap').onsubmit = v => { v.preventDefault(); docNhap(); }; $('#nl-chon').onclick = () => $('#nl-f').click(); $('#nl-f').onchange = v => { themTep([...v.target.files]); v.target.value = ''; };
 $('#nl-c').onpaste = v => { const F = [...(v.clipboardData ? v.clipboardData.files : [])]; if (F.length) { v.preventDefault(); themTep(F); } };
 for (const [t, k] of [['dragover', 1], ['dragleave', 0], ['drop', 0]]) $('#fnhap').addEventListener(t, v => { if (!v.dataTransfer || ![...v.dataTransfer.types].includes('Files')) return; v.preventDefault(); $('#fnhap').classList.toggle('tha', !!k); if (t === 'drop') themTep([...v.dataTransfer.files]); });
-$('#tim').oninput = v => { S.q = v.target.value.trim(); ve(); }; $('#timghi').oninput = () => veGhi(); $('#themghi').onclick = () => moGhi();
+$('#tim').oninput = v => { S.q = v.target.value.trim(); ve(); }; $('#timghi').oninput = () => veGhi(); $('#tl-q').oninput = () => veTaiLieu(); $('#themghi').onclick = () => moGhi();
 $('#tmuc').onchange = v => { S.mu = v.target.value; if (TAP) { TAP.mu = S.mu; luuTap(); } veTap(); };
 $('#ctruoc').onclick = () => { S.ct = congT(S.ct, -1); ve(); }; $('#csau').onclick = () => { S.ct = congT(S.ct, 1); ve(); };
 $('#ct-l').append(...CHI.map(c => h('option', { value: c }, c))); $('#ct-n').oninput = v => { if (!$('#ct-l')._tay) $('#ct-l').value = nhomChi(v.target.value) === 'Khác' ? $('#ct-l').value : nhomChi(v.target.value); }; $('#ct-l').onchange = () => { $('#ct-l')._tay = 1; };
@@ -87,17 +87,17 @@ const batDau = d => {
   if (d.o) for (const [k, v] of Object.entries(d.o)) { const e = document.getElementById(k); if (e && v) e.value = v; }
   xemNhanh($('#ng'), $('#ngx')); if (!$('#nv-y').value) $('#nv-y').value = nayY();
   di(location.hash.slice(1) || d.v || 'tong-quan');
-  if (d.f) { const [k, id, v] = d.f; try { if (k === 'ev') { const e = id && tatCa().get(id); if (!id || e) formEv(e || null, v); } else if (k === 'nhac') moNhac(id, v); else if (k === 'muc') formMuc(id, v); else if (k === 'mon') formMon(id, null, v); else if (k === 'ghi') moGhi(id, v); else if (k === 'bo') formBo(id, v); else if (k === 'thi') formThi(id, v); else if (k === 'tlm') formSach(id[0], id[1], v); else if (k === 'xep') moXep(v); else moNhanh(v); } catch (e) { } }
+  if (d.f) { const [k, id, v] = d.f; try { if (k === 'ev') { const e = id && tatCa().get(id); if (!id || e) formEv(e || null, v); } else if (k === 'nhac') moNhac(id, v); else if (k === 'muc') formMuc(id, v); else if (k === 'mon') formMon(id, null, v); else if (k === 'ghi') moGhi(id, v); else if (k === 'bo') formBo(id, v); else if (k === 'thi') formThi(id, v); else if (k === 'tlm') formSach(id[0], id[1], v); else if (k === 'xep') moXep(v); else if (k === 'tl') tvThem(v); else if (k === 'tvm') { tvSua(id ? tvLay(id) : null); if ($('#tv-n')) $('#tv-n').value = v.n; $('#tv-k').value = v.k; } else moNhanh(v); } catch (e) { } }
   let phut = nayP(), lan = 0;
-  setInterval(() => { if (TAP || S.v === 'tap-trung') veTap(); const p = nayP(); if (p !== phut) { phut = p; ve(); if (++lan % 4 === 0 && !document.hidden) layCan(); nguonCan(); } }, 1000);
+  setInterval(() => { if (TAP || S.v === 'tap-trung') veTap(); const p = nayP(); if (p !== phut) { phut = p; ve(); if (++lan % 4 === 0 && !document.hidden) layCan(); nguonCan(); tvCan(); } }, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { ve(); layCan(); nguonCan(); } });
   let hr = 0; addEventListener('resize', () => { clearTimeout(hr); hr = setTimeout(ve, 120); });
   if (!window.claude || !claude.use) { S.gg = 'khong'; S.khongLuu = 'Mở trang trong Claude để lưu dữ liệu.'; return ve(); }
   if (TAI) { $('#nv-b').checked = false; $('#nv-b').closest('label').hidden = true; }
   if (RIENG) { RIENG.doiLich = () => { thang.clear(); EV = null; layCan(true); }; RIENG.khiDoi = ve; if (RIENG.gui) { const g = RIENG.gui; RIENG.gui = ''; khiSan(() => setTimeout(() => nhanDL(g, 1), 50)); } if (!TAI) khiSan(() => { for (const e of RIENG.donLich()) taoEv(e); }); RIENG.ranh = () => !HOP.open && !TAP && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ''); RIENG.batDau(); }
-  noiKho(); claude.use('mcp').catch(() => null).then(m => { mcp = m; if (!m) { S.gg = 'khong'; return ve(); } layCan(); khiSan(() => nguonCan()); });
+  noiKho(); claude.use('mcp').catch(() => null).then(m => { mcp = m; if (!m) { S.gg = 'khong'; return ve(); } layCan(); khiSan(() => { nguonCan(); setTimeout(tvCan, 4000); }); });
   if (!RIENG) aiSan = claude.use('sample').catch(() => null).then(s => { ai = s; S.aiXong = 1; ve(); if (s) s.limits().then(l => { S.aiAnh = !!(l && l.images); }).catch(() => { }); });
 };
 const hot = window.claude && claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ v: S.v, cy: S.cy, t: TAP, f: layForm ? layForm() : null, o: Object.fromEntries(['ng', 'nv-n', 'nv-y', 'nv-g', 'ct-s', 'ct-n', 'ct-y', 'nl-c'].map(k => [k, document.getElementById(k).value])) }));
+if (hot && hot.snapshot) hot.snapshot(() => ({ v: S.v, cy: S.cy, t: TAP, f: layForm ? layForm() : null, o: Object.fromEntries(['ng', 'nv-n', 'nv-y', 'nv-g', 'ct-s', 'ct-n', 'ct-y', 'nl-c', 'tl-q'].map(k => [k, document.getElementById(k).value])) }));
 if (hot && hot.ready) hot.ready(batDau); else batDau((hot && hot.data) || {});

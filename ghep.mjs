@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const doc = f => readFileSync(new URL('src/' + f, import.meta.url), 'utf8').trimEnd() + '\n', ra = (f, s) => { writeFileSync(new URL(f, import.meta.url), s); console.log(f, Buffer.byteLength(s)); };
 const thay = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('không thấy đúng một lần: ' + a); return s.split(a).join(b); };
-const css = doc('kieu.css'), js = ['1-nen.js', '2-canh.js', '3-trang.js', 'the-san.js', '4-on.js', '5-nguon.js', '6-mo.js'].map(doc).join('\n'), khung = doc('khung.html');
+const css = doc('kieu.css'), js = ['1-nen.js', '2-canh.js', '3-trang.js', 'the-san.js', '4-on.js', '5-nguon.js', 'tai-lieu.js', '6-mo.js'].map(doc).join('\n'), khung = doc('khung.html');
 for (const s of [css, js]) if (/<\/(script|style)/i.test(s)) throw new Error('có thẻ đóng');
 
 const TC = new URL('trang-cu.txt', import.meta.url), cu = existsSync(TC) ? readFileSync(TC, 'utf8').trim() : '';

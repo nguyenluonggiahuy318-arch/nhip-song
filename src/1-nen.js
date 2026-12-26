@@ -12,6 +12,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const IC = {
   nha: 'M3 11 12 4l9 7v9h-6v-6H9v6H3z', lich: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', chuong: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', cay: 'M12 3 7 10h2.500L6 15h12l-3.500-5H17zM12 15v6', sach: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13',
   ghi: 'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 9h7M8.500 13h3', vi: 'M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l11-3v3M16 13.500h.01', mau: 'M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2 0-1.500 1-2 2-2h2c2 0 3-2 3-5 0-5-4-9-9-9zM8 9h.01M12 7h.01M16 9h.01M7 13h.01',
+  tep: 'M3 6h6l2 2.500h10V19H3zM7.500 13h9M7.500 16h5',
   thu: 'M3 6h18v12H3zM3 7l9 7 9-7', the: 'M4 8l9-4 7 14-9 4zM11 9l3 6', nhap: 'M12 15V4M7.500 8.500 12 4l4.500 4.500M4 14v6h16v-6', sao: 'M12 3l2.200 6.300L21 12l-6.800 2.700L12 21l-2.200-6.300L3 12l6.800-2.700z', trai: 'M14 6l-6 6 6 6', phai: 'M10 6l6 6-6 6', x: 'M6 6l12 12M18 6 6 18', ok: 'M5 12.500 10 17l9-10', cong: 'M12 5v14M5 12h14', them: 'M5 12h.01M12 12h.01M19 12h.01', di: 'M5 12h13M13 6l6 6-6 6', am: 'M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6', ghim: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7'
 };
 const ic = k => { const t = document.createElement('template'); t.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + IC[k] + '"/></svg>'; return t.content.firstChild; };
@@ -54,7 +55,7 @@ const dat = (box, sg, tao) => {
 // ---------- Trạng thái và chỗ lưu ----------
 const S = { v: 'tong-quan', san: false, gg: 'cho', luc: 0, tb: 'viec', cv: 'thang', cy: nayY(), loc: '', tab: 'muc', hk: '', ct: nayY().slice(0, 7), nk: '', ...docL('ns-xem', {}) };
 S.cy = nayY(); S.ct = nayY().slice(0, 7);
-const nhoXem = () => catL('ns-xem', { cv: S.cv, tb: S.tb, loc: S.loc, tab: S.tab });
+const nhoXem = () => catL('ns-xem', { cv: S.cv, tb: S.tb, loc: S.loc, tab: S.tab, tvm: S.tvm });
 const tho = new Map(Object.entries(docL('ns-kho', {}))), phu = new Map(Object.entries(docL('ns-cho', {}))); // tho: bản đã lưu, phu: đang chờ lưu (null là xóa)
 let kho = null, mcp = null, hang = Promise.resolve(), henVe = 0, henCat = 0, L = null;
 const lay = id => { const v = phu.has(id) ? phu.get(id) : tho.get(id); return v || null; };
@@ -201,7 +202,8 @@ const guiHang = async tay => {
 const chayLuong = async (o, L) => new Uint8Array(await new Response(new Blob([o]).stream().pipeThrough(L)).arrayBuffer());
 const nen = async s => { const b = await chayLuong(s, new CompressionStream('deflate-raw')); let c = ''; for (let i = 0; i < b.length; i += 8192) c += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(c).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const giaiNen = async s => new TextDecoder().decode(await chayLuong(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw')));
-const goiDL = () => { const m = new Map(tho); for (const [k, v] of phu) v === null ? m.delete(k) : m.set(k, v); return JSON.stringify({ ung_dung: 'nhip-song', v: 1, d: Object.fromEntries([...m].filter(([k]) => !/^(op|luu)-/.test(k))), ...(TAI ? { s: RIENG.lich() } : { th: [...new Set([...thang.keys(), ...ds('luu').map(([, d]) => d.m)])], l: [...tatCa().values()].map(e => Object.fromEntries(['i', 'r', 'n', 'y', 'a', 'z', 'q', 'l', 'm', 'al', 'f'].filter(k => e[k] != null && e[k] !== '').map(k => [k, e[k]]))) }) }); };
+const TVNHE = 40; // bản gửi qua đường dẫn chỉ mang chừng này tài liệu mỗi môn, để đường dẫn không quá dài
+const goiDL = nhe => { const m = new Map(tho); for (const [k, v] of phu) v === null ? m.delete(k) : m.set(k, v); return JSON.stringify({ ung_dung: 'nhip-song', v: 1, d: Object.fromEntries([...m].filter(([k]) => !/^(op|luu)-/.test(k)).map(([k, v]) => [k, nhe && v.t === 'tv' && v.x.length > TVNHE ? { ...v, x: v.x.slice(0, TVNHE) } : v])), ...(TAI ? { s: RIENG.lich() } : { th: [...new Set([...thang.keys(), ...ds('luu').map(([, d]) => d.m)])], l: [...tatCa().values()].map(e => Object.fromEntries(['i', 'r', 'n', 'y', 'a', 'z', 'q', 'l', 'm', 'al', 'f'].filter(k => e[k] != null && e[k] !== '').map(k => [k, e[k]]))) }) }); };
 const chepDL = async () => { let s = goiDL(); try { s = 'NS1:' + await nen(s); } catch (e) { } try { await navigator.clipboard.writeText(s); bao('Đã chép toàn bộ dữ liệu.'); } catch (e) { hop('Chép dữ liệu', [h('p', 'Giữ vào ô, chọn tất cả rồi chép.'), h('textarea', { rows: 6, readonly: true, value: s, id: 'dl-c' })], [nut('Xong', 'chinh', dongHop)]); $('#dl-c').select(); } };
 
 // ---------- Mục tiêu, giờ học, xếp lại ----------
