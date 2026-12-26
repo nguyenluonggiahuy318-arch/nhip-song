@@ -23,8 +23,8 @@ const moNhanh = s => {
 };
 
 // ---------- Chuyển mục và vẽ ----------
-const VE = { 'tong-quan': veTong, lich: veLich, 'nhac-viec': veNhac, 'tap-trung': () => veTap(), 'mon-hoc': veMon, 'tai-lieu': veTaiLieu, 'the-on': veOn, 'cap-nhat': veCap, 'ghi-chu': veGhi, 'chi-tieu': veChi, 'giao-dien': veGiaoDien };
-const di = v => { v = VE[v] ? v : 'tong-quan'; if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } } const doiMuc = S.v !== v; S.v = v; if (doiMuc && v === 'tai-lieu') setTimeout(tvCan, 0); if (doiMuc && v === 'giao-dien') $('#gd')._sg = ''; if (doiMuc) scrollTo(0, 0); layCan(); ve(); };
+const VE = GON ? { 'nen-hoc': veNenHoc, lich: veLich, 'tai-lieu': veTaiLieu, 'tap-trung': () => veTap(), 'giao-dien': veGiaoDien } : { 'tong-quan': veTong, lich: veLich, 'nhac-viec': veNhac, 'tap-trung': () => veTap(), 'mon-hoc': veMon, 'tai-lieu': veTaiLieu, 'the-on': veOn, 'cap-nhat': veCap, 'ghi-chu': veGhi, 'chi-tieu': veChi, 'giao-dien': veGiaoDien };
+const di = v => { v = VE[v] ? v : MUC[0][0]; if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } } const doiMuc = S.v !== v; S.v = v; if (doiMuc && v === 'tai-lieu') setTimeout(tvCan, 0); if (doiMuc && v === 'giao-dien') $('#gd')._sg = ''; if (doiMuc) scrollTo(0, 0); layCan(); ve(); };
 const noiLai = async () => {
   if (RIENG && RIENG.ma && !RIENG.con()) return RIENG.vao();
   if (!mcp && window.claude && claude.use) mcp = await claude.use('mcp').catch(() => null);
@@ -43,8 +43,9 @@ const ve = () => {
   for (const [v] of MUC) $('#v-' + v).hidden = v !== S.v;
   const nh = ds('nhac').filter(([, v]) => !v.x && !v.moc && v.y <= nayY()).length, lo = viecLo().length, gy = choNhan().reduce((s, [, v]) => s + v.x.filter(m => !m.tt && m.y >= nayY()).length, 0), th = denHan().length, SO = { 'nhac-viec': nh, lich: lo, 'cap-nhat': gy, 'the-on': th };
   dat('#muc', [S.v, nh, lo, gy, th], () => MUC.map(([v, t, i]) => h('a', { href: '#' + v, 'data-v': v, 'data-k': v, title: t, 'aria-current': v === S.v ? 'page' : null }, ic(i), h('span', t), SO[v] ? h('i', SO[v]) : null)));
+  if (GON) dat('#duoi', S.v, () => MUC.map(([v, t, i]) => h('a', { href: '#' + v, 'data-v': v, 'aria-current': v === S.v ? 'page' : null }, ic(i), t)));
   const D = ['tong-quan', 'lich', 'tap-trung'];
-  dat('#duoi', [S.v, nh, gy, th], () => { const a = (v, t) => { const m = MUC.find(m => m[0] === v); return h('a', { href: '#' + v, 'data-v': v, 'aria-current': v === S.v ? 'page' : null }, ic(m[2]), t); }; return [a('tong-quan', 'Hôm nay'), a('lich', 'Lịch'), h('button.cong', { type: 'button', 'aria-label': 'Ghi nhanh', onclick: () => moNhanh() }, ic('cong')), a('tap-trung', 'Tập trung'), h('button', { type: 'button', 'aria-current': D.includes(S.v) ? null : 'page', onclick: () => hop('Các mục khác', h('div.nuts', { style: 'display:grid' }, MUC.filter(m => !D.includes(m[0])).map(([v, t, i]) => nut([ic(i), t, SO[v] ? h('i.dem1', SO[v]) : null], '', () => { dongHop(); di(v); }, { style: 'display:flex;gap:12px;align-items:center;min-height:52px' })))) }, ic('them'), 'Thêm', gy + nh ? h('i.dem1', gy + nh) : null)]; });
+  if (!GON) dat('#duoi', [S.v, nh, gy, th], () => { const a = (v, t) => { const m = MUC.find(m => m[0] === v); return h('a', { href: '#' + v, 'data-v': v, 'aria-current': v === S.v ? 'page' : null }, ic(m[2]), t); }; return [a('tong-quan', 'Hôm nay'), a('lich', 'Lịch'), h('button.cong', { type: 'button', 'aria-label': 'Ghi nhanh', onclick: () => moNhanh() }, ic('cong')), a('tap-trung', 'Tập trung'), h('button', { type: 'button', 'aria-current': D.includes(S.v) ? null : 'page', onclick: () => hop('Các mục khác', h('div.nuts', { style: 'display:grid' }, MUC.filter(m => !D.includes(m[0])).map(([v, t, i]) => nut([ic(i), t, SO[v] ? h('i.dem1', SO[v]) : null], '', () => { dongHop(); di(v); }, { style: 'display:flex;gap:12px;align-items:center;min-height:52px' })))) }, ic('them'), 'Thêm', gy + nh ? h('i.dem1', gy + nh) : null)]; });
   veBang(); VE[S.v]();
 };
 

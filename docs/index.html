@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://www.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
-<meta name="description" content="Lịch, việc cần làm, tập trung, điểm và chi tiêu trong một trang.">
+<meta name="description" content="Lịch, tài liệu theo môn, đồng hồ tập trung và gợi ý nên học.">
 <meta name="theme-color" content="#e9eeea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1613" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,13 +16,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="hinh-192.png">
 <link rel="apple-touch-icon" href="hinh-180.png">
-<link rel="stylesheet" href="kieu.css?v=8d40e9ad05">
+<link rel="stylesheet" href="kieu.css?v=be26bd8595">
 </head>
-<body>
+<body class="gon">
 <div id="canh" aria-hidden="true"></div>
 <div id="app">
   <aside id="ben">
-    <a class="ten" href="#tong-quan" data-v="tong-quan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 6.6 9h2.2L4.6 14.6h3L3.4 20H11v2.4h2V20h7.6l-4.2-5.4h3L15.200 9h2.2z" fill="currentColor"/></svg><b>Nhịp sống</b></a>
+    <a class="ten" href="#nen-hoc" data-v="nen-hoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 6.6 9h2.2L4.6 14.6h3L3.4 20H11v2.4h2V20h7.6l-4.2-5.4h3L15.200 9h2.2z" fill="currentColor"/></svg><b>Nhịp sống</b></a>
     <nav id="muc" aria-label="Các mục"></nav>
     <form id="fnhanh" class="nhanh">
       <label for="ng">Ghi nhanh</label>
@@ -45,6 +45,10 @@
           <div class="the" id="demngay"></div>
         </div>
       </div>
+    </section>
+    <section class="v" id="v-nen-hoc" hidden>
+      <div class="tieude"><h1>Nên học</h1></div>
+      <div class="haicot"><div class="cot"><div class="the" id="nh-1"></div><div class="the" id="nh-3"></div></div><div class="the" id="nh-2"></div></div>
     </section>
     <section class="v lich" id="v-lich" hidden>
       <h1 class="an">Lịch</h1>
@@ -165,6 +169,6 @@
 <dialog id="hop" aria-labelledby="hopten"><form method="dialog" id="hopf"><header><h2 id="hopten"></h2><button type="button" id="hopx" class="tron" aria-label="Đóng"></button></header><div id="hopt"></div><footer id="hopc"></footer></form></dialog>
 <div id="bao" role="status" hidden><span></span><button type="button"></button></div>
 <script src="cau-hinh.js"></script>
-<script src="trang.js?v=e0168c0766"></script>
+<script src="trang.js?v=d180a1d1a2"></script>
 </body>
 </html>

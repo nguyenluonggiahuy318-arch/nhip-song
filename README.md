@@ -1,9 +1,9 @@
 # Nhịp sống
 
-Lịch, việc cần làm, tập trung, điểm, mùa thi, tổng kết tuần, thẻ ôn, ghi chú và chi tiêu trong một trang.
+Bốn mục: Nên học (gợi ý môn cần học trước), Lịch, Tài liệu chia theo môn và Tập trung.
 Mở tại https://nguyenluonggiahuy318-arch.github.io/nhip-song/
 
-Trang chạy hoàn toàn trên trình duyệt, dữ liệu nằm trên máy của người dùng. Mục Nhập thông tin đọc chữ dán vào, PDF, Word và Excel ngay trên máy. Trong kho này chỉ có mã, không có dữ liệu cá nhân.
+Trang chạy hoàn toàn trên trình duyệt, dữ liệu nằm trên máy của người dùng. Mục Tài liệu đọc PDF, Word và Excel ngay trên máy. Trong kho này chỉ có mã, không có dữ liệu cá nhân.
 
 ## Sửa trang
 

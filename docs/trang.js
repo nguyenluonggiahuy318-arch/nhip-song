@@ -153,6 +153,7 @@ const RIENG = (() => {
 // và thay đổi chưa gửi nằm trong db tại data/users/<id chủ trang>, mỗi mục một tài liệu, loại ở trường t.
 // t (thêm ở 4-on.js và 5-nguon.js): op (thay đổi chờ gửi lên lịch) | luu (bản lưu sự kiện một tháng) | nhac | ghi | chi | muc (mục tiêu) | mon (điểm) | tap (phiên tập trung một ngày) | cd (cài đặt)
 // Sự kiện: i id, r id chuỗi lặp, n tên gốc, y ngày, a/z phút bắt đầu/kết thúc, q ngày kết thúc (cả ngày, không tính), l nơi, m mô tả, al phút nhắc, f rảnh
+const GON = !!RIENG; // web riêng chỉ có Nên học, Lịch, Tài liệu, Tập trung và Cài đặt
 const TAI = !!(RIENG && RIENG.tai); // web riêng chạy độc lập, không nối Google
 const CAL = 'Google Calendar', TZ = 'Asia/Ho_Chi_Minh';
 const DN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], DND = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -491,7 +492,7 @@ const batAm = async k => {
 const chuongKeu = () => { if (!ac || ac.state !== 'running') return; [660, 880, 990].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .28; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + 1.1); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.2); }); };
 
 // ---------- Mảnh dùng chung ----------
-const MUC = [['tong-quan', 'Tổng quan', 'nha'], ['lich', 'Lịch', 'lich'], ['nhac-viec', 'Nhắc việc', 'chuong'], ['tap-trung', 'Tập trung', 'cay'], ['mon-hoc', 'Môn học', 'sach'], ['tai-lieu', 'Tài liệu', 'tep'], ['the-on', 'Thẻ ôn', 'the'], ['cap-nhat', RIENG ? 'Nhập thông tin' : 'Cập nhật', RIENG ? 'nhap' : 'thu'], ['ghi-chu', 'Ghi chú', 'ghi'], ['chi-tieu', 'Chi tiêu', 'vi'], ['giao-dien', 'Cài đặt', 'mau']];
+const MUC = GON ? [['nen-hoc', 'Nên học', 'sao'], ['lich', 'Lịch', 'lich'], ['tai-lieu', 'Tài liệu', 'tep'], ['tap-trung', 'Tập trung', 'cay'], ['giao-dien', 'Cài đặt', 'mau']] : [['tong-quan', 'Tổng quan', 'nha'], ['lich', 'Lịch', 'lich'], ['nhac-viec', 'Nhắc việc', 'chuong'], ['tap-trung', 'Tập trung', 'cay'], ['mon-hoc', 'Môn học', 'sach'], ['tai-lieu', 'Tài liệu', 'tep'], ['the-on', 'Thẻ ôn', 'the'], ['cap-nhat', RIENG ? 'Nhập thông tin' : 'Cập nhật', RIENG ? 'nhap' : 'thu'], ['ghi-chu', 'Ghi chú', 'ghi'], ['chi-tieu', 'Chi tiêu', 'vi'], ['giao-dien', 'Cài đặt', 'mau']];
 const TRANGCU = '', WEB = '';
 const gioEv = e => e.a == null ? 'Cả ngày' : gio(e.a) + '–' + gio(e.z);
 const oTick = (bat, ten, f, k) => h('button.ok', { type: 'button', 'aria-pressed': String(!!bat), 'aria-label': (bat ? 'Bỏ dấu xong: ' : 'Đánh dấu xong: ') + ten, onclick: f, 'data-k': k }, ic('ok'));
@@ -624,7 +625,7 @@ const formEv = (e, d = {}) => {
 const moNhac = (id, d = {}) => {
   const v0 = id ? lay(id) : null, v = { n: '', y: nayY(), g1: null, gc: '', moc: 0, bg: v0 ? !!v0.g : !d.moc, ...(v0 || {}), ...d };
   const lay1 = () => ({ n: $('#n-n').value, y: $('#n-y').value, g1: phutO($('#n-g').value), gc: $('#n-c').value, moc: $('#n-m').checked ? 1 : 0, bg: $('#n-b').checked });
-  hop(id ? 'Sửa nhắc việc' : v.moc ? 'Thêm mốc' : 'Thêm nhắc', [o('Tên', { id: 'n-n', value: v.n, maxlength: 140, autocomplete: 'off' }), h('div.doi', o('Ngày', { id: 'n-y', type: 'date', value: v.y }), o('Giờ (không bắt buộc)', { id: 'n-g', type: 'time', value: v.g1 != null ? gioO(v.g1) : '' })), o('Ghi thêm', 0, h('textarea', { id: 'n-c', rows: 3, value: v.gc || '' })), h('label.tich', h('input', { id: 'n-m', type: 'checkbox', checked: !!v.moc }), 'Đếm ngày ở Tổng quan'), h('label.tich', { hidden: TAI }, h('input', { id: 'n-b', type: 'checkbox', checked: v.bg }), 'Báo trên điện thoại qua Google Calendar')],
+  hop(id ? 'Sửa nhắc việc' : v.moc ? 'Thêm mốc' : 'Thêm nhắc', [o('Tên', { id: 'n-n', value: v.n, maxlength: 140, autocomplete: 'off' }), h('div.doi', o('Ngày', { id: 'n-y', type: 'date', value: v.y }), o('Giờ (không bắt buộc)', { id: 'n-g', type: 'time', value: v.g1 != null ? gioO(v.g1) : '' })), o('Ghi thêm', 0, h('textarea', { id: 'n-c', rows: 3, value: v.gc || '' })), h('label.tich', { hidden: GON }, h('input', { id: 'n-m', type: 'checkbox', checked: !!v.moc }), 'Đếm ngày ở Tổng quan'), h('label.tich', { hidden: TAI }, h('input', { id: 'n-b', type: 'checkbox', checked: v.bg }), 'Báo trên điện thoại qua Google Calendar')],
     [nut('Lưu', 'chinh', () => { const k = lay1(), { bg, ...c } = k; c.n = c.n.trim(); if (!c.n || !c.y) return bao('Cần có tên và ngày.'); const k1 = id || 'nhac-' + idMoi(), g = v0 && v0.g, khac = v0 && (v0.n !== c.n || v0.y !== c.y || v0.g1 !== c.g1); ghi(k1, { ...(v0 || {}), ...c, t: 'nhac', x: v0 ? v0.x || 0 : 0, ...(g && !bg ? { g: null } : {}) }); if (g && (!bg || khac) && !TAI) xoaEv(g); if (bg && (!g || khac)) baoGcal(k1, c); dongHop(); bao('Đã lưu ' + c.n); }), id && nut('Xóa', 'hai', () => { dongHop(); ghi(id, null); if (v0.g && !TAI) xoaEv(v0.g); bao('Đã xóa ' + v0.n, 'Hoàn tác', () => { const { g, ...c } = v0; ghi(id, c); if (g) baoGcal(id, c); }); }), nut('Thôi', '', dongHop)], () => ['nhac', id || null, lay1()]);
 };
 
@@ -636,11 +637,12 @@ const veNhac = () => {
 };
 
 // ---------- Tập trung ----------
+const mucTap = () => GON ? tvMon().map(m => [tvMuc(m) || m.k, m.n]) : ds('muc').map(([i, m]) => [i, m.n]);
 let TAP = docL('ns-tap', null), dai = docL('ns-dai', 25), tenViec = null; // TAP: {b bắt đầu, het, ph phút, pha hoc|nghi, dung số ms còn lại, mu, ev, ten}
 const conLai = () => !TAP ? dai * 6e4 : TAP.dung != null ? TAP.dung : Math.max(0, TAP.het - Date.now());
 const luuTap = () => catL('ns-tap', TAP);
 const chay = (ph, pha, x = {}) => { TAP = { b: Date.now(), het: Date.now() + ph * 6e4, ph, pha, dung: null, ...x }; luuTap(); veTap(); };
-const tapEv = i => { const e = tatCa().get(i); if (!e) return; if (TAP && TAP.pha === 'hoc') { di('tap-trung'); return bao('Đang có một phiên chạy.'); } S.mu = khopMuc(e.ten) || ''; tenViec = { i, ten: e.ten }; dai = Math.min(e.z - e.a, 50); di('tap-trung'); chay(dai, 'hoc', { mu: S.mu, ev: i, ten: e.ten }); };
+const tapEv = i => { const e = tatCa().get(i); if (!e) return; if (TAP && TAP.pha === 'hoc') { di('tap-trung'); return bao('Đang có một phiên chạy.'); } S.mu = khopMuc(e.ten) || (GON && tvKhoa(e.ten)[0]) || ''; tenViec = { i, ten: e.ten }; dai = Math.min(e.z - e.a, 50); di('tap-trung'); chay(dai, 'hoc', { mu: S.mu, ev: i, ten: e.ten }); };
 const ghiPhien = (ph, t) => { if (ph < 5) return; const y = vn(t.b).slice(0, 10), id = 'tap-' + y, a = phutO(vn(t.b).slice(11, 16)); khiSan(() => { const v = lay(id) || { t: 'tap', y, x: [] }; ghi(id, { ...v, x: [...v.x, { a, p: ph, mu: t.mu || '', n: t.ten || '' }] }); }); };
 const hetPhien = () => { const t = TAP; TAP = null; luuTap(); chuongKeu(); if (t.pha === 'nghi') bao('Hết giờ nghỉ.', 'Học tiếp', () => chay(dai, 'hoc', { mu: S.mu })); else { ghiPhien(t.ph, t); if (t.ev && tatCa().get(t.ev) && !tatCa().get(t.ev).x) bao('Xong phiên ' + t.ph + ' phút.', 'Đánh dấu việc xong', () => danhDau(t.ev, 'x')); else bao('Xong phiên ' + t.ph + ' phút.', 'Nghỉ 5 phút', () => chay(5, 'nghi')); } doi(); };
 const veTap = () => {
@@ -651,7 +653,7 @@ const veTap = () => {
   dat('#cay', b, () => svg(veCay(b / 60)));
   $('#tpha').textContent = !TAP ? 'Chọn độ dài rồi trồng một cây' : TAP.dung != null ? 'Đang tạm dừng' : TAP.pha === 'nghi' ? 'Đang nghỉ' : TAP.ten ? TAP.ten : 'Đang tập trung';
   dat('#tchon', [dai, !!TAP], () => [15, 25, 50, 90].map(p => nut(p + ' phút', '', () => { dai = p; catL('ns-dai', p); veTap(); }, { 'aria-pressed': String(dai === p), disabled: !!TAP, 'data-k': 'd' + p })));
-  dat('#tmuc', [ds('muc').map(([i, m]) => [i, m.n]), TAP ? TAP.mu : S.mu], () => [['', 'Không gắn mục tiêu'], ...ds('muc').map(([i, m]) => [i, m.n])].map(([k, x]) => { const e = h('option', { value: k }, x); e.selected = k === ((TAP ? TAP.mu : S.mu) || ''); return e; }));
+  dat('#tmuc', [mucTap(), TAP ? TAP.mu : S.mu], () => [['', GON ? 'Không gắn môn' : 'Không gắn mục tiêu'], ...mucTap()].map(([k, x]) => { const e = h('option', { value: k }, x); e.selected = k === ((TAP ? TAP.mu : S.mu) || ''); return e; }));
   dat('#tnut', [TAP && TAP.pha, TAP && TAP.dung != null], () => !TAP ? [nut('Bắt đầu', 'chinh', () => chay(dai, 'hoc', { mu: S.mu || '' }), { 'data-k': 'bd' }), nut('Nghỉ 5 phút', '', () => chay(5, 'nghi'), { 'data-k': 'ng' })] : [TAP.dung != null ? nut('Tiếp tục', 'chinh', () => { TAP.het = Date.now() + TAP.dung; TAP.dung = null; luuTap(); veTap(); }, { 'data-k': 'bd' }) : nut('Tạm dừng', 'chinh', () => { TAP.dung = conLai(); luuTap(); veTap(); }, { 'data-k': 'bd' }), nut(TAP.pha === 'nghi' ? 'Bỏ nghỉ' : 'Kết thúc sớm', '', () => { const t = TAP, p = Math.floor((t.ph * 6e4 - conLai()) / 6e4); TAP = null; luuTap(); if (t.pha === 'hoc') { ghiPhien(p, t); bao(p >= 5 ? 'Đã ghi ' + p + ' phút.' : 'Phiên dưới 5 phút không được ghi.'); } veTap(); }, { 'data-k': 'kt' })]);
   dat('#am', Object.keys(loa), () => AM.map(([k, x]) => h('div.am', nut([ic('am'), x], '', () => batAm(k), { 'aria-pressed': String(!!loa[k]), 'data-k': k }), h('input', { type: 'range', min: 0, max: 100, value: docL('ns-am', {})[k] ?? 50, 'aria-label': 'Âm lượng ' + x, id: 'am-' + k, oninput: v => { catL('ns-am', { ...docL('ns-am', {}), [k]: +v.target.value }); if (loa[k]) loa[k].g.gain.setTargetAtTime(v.target.value / 100, ac.currentTime, .05); } }))));
   const W = dauTuan(nayY()), D = Array.from({ length: 7 }, (_, k) => tapNgay(cong(W, k))), tong = D.flat().reduce((s, x) => s + x.p, 0);
@@ -747,7 +749,7 @@ const moNoi = () => {
     [nut('Lưu và nối', 'chinh', () => { const m = $('#no-m').value.trim(); if (/^GOCSPX/i.test(m)) return bao('Đó là Client secret. Hãy dán Client ID.'); if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(m)) { $('#no-m').focus(); return bao('Client ID kết thúc bằng .apps.googleusercontent.com.'); } catL('ng-ma', m); location.reload(); }), nut('Thôi', '', dongHop)]);
 };
 const theNoi = () => h('div.the', h('h2', 'Nối Google Calendar, không bắt buộc'), h('p.ct', { style: 'margin:6px 0 12px' }, 'Trang chạy đủ mà không cần nối. Nối thì lịch khớp với điện thoại và nhắc được giờ, dữ liệu theo bạn sang máy khác.'), h('div.nuts', nut('Xem cách nối', '', moNoi, { 'data-k': 'noi' })));
-const theMay = () => h('div.the', h('h2', 'Dữ liệu'), h('p.ct', { style: 'margin:8px 0 12px' }, 'Lịch, điểm, ghi chú và chi tiêu lưu ngay trên máy này, không gửi đi đâu. Thỉnh thoảng hãy xuất một tệp để cất. Muốn mang sang máy khác hoặc sang biểu tượng ngoài màn hình chính: chép ở đây, dán ở bên kia.'), S.loiGhi && h('p', S.loiGhi), h('div.nuts', nut('Chép dữ liệu', 'chinh', chepDL, { 'data-k': 'cd' }), nut('Dán dữ liệu', '', danTay, { 'data-k': 'dd' }), nut('Xuất tệp', '', xuatTep, { 'data-k': 'xt' }), nut('Nhập tệp', '', nhapTep, { 'data-k': 'nt' })), doiCho(ds('op')));
+const theMay = () => h('div.the', h('h2', 'Dữ liệu'), h('p.ct', { style: 'margin:8px 0 12px' }, 'Mọi thứ lưu ngay trên máy này, không gửi đi đâu. Thỉnh thoảng hãy xuất một tệp để cất. Muốn mang sang máy khác hoặc sang biểu tượng ngoài màn hình chính: chép ở đây, dán ở bên kia.'), S.loiGhi && h('p', S.loiGhi), h('div.nuts', nut('Chép dữ liệu', 'chinh', chepDL, { 'data-k': 'cd' }), nut('Dán dữ liệu', '', danTay, { 'data-k': 'dd' }), nut('Xuất tệp', '', xuatTep, { 'data-k': 'xt' }), nut('Nhập tệp', '', nhapTep, { 'data-k': 'nt' })), doiCho(ds('op')));
 const hoiRa = () => hop('Đăng xuất', h('p', (RIENG.cho() ? 'Còn ' + RIENG.cho() + ' thay đổi chưa lên Google Drive. Xóa khỏi máy này sẽ mất các thay đổi đó. ' : 'Dữ liệu đã có trên Google Drive của bạn. ') + 'Trên máy dùng chung, hãy xóa khỏi máy.'), [nut('Chỉ đăng xuất', 'chinh', () => RIENG.ra()), nut('Đăng xuất và xóa khỏi máy này', '', () => RIENG.ra(1))]);
 // Bản trong Claude: gói dữ liệu vào phần sau dấu # của đường dẫn. Phần đó không gửi lên máy chủ nào, web riêng đọc xong là xóa.
 let LK = ''; const theWeb = () => {
@@ -760,10 +762,11 @@ const doiCho = O => O.length ? h('div', { style: 'margin-top:14px' }, h('h3', O.
 const veGiaoDien = () => {
   const c = cd(), O = ds('op');
   dat('#gd', [c, O, S.gg, S.san, S.canPhep, S.luc && vn(S.luc).slice(11, 16), RIENG && [RIENG.con(), RIENG.luc && vn(RIENG.luc).slice(0, 16), RIENG.cho(), RIENG.loiKho, S.loiGhi]], () => [
-    h('div.the', h('h2', 'Màu nhấn'), h('div.mautron', MAU.map(([k, t, m]) => nut([h('i', { style: 'background:' + m }), t], '', () => datCd({ mau: k }), { 'aria-pressed': String(c.mau === k), 'data-k': k }))), h('label', { style: 'margin-top:18px' }, 'Độ đục của kính', h('input', { type: 'range', min: 55, max: 100, value: c.kinh, id: 'g-k', 'data-k': 'gk', oninput: v => datKinh(+v.target.value), onchange: v => datCd({ kinh: +v.target.value }) }))),
-    h('div.the', h('h2', 'Cảnh nền'), h('div.canhs', CANH.map(([k, t]) => { const b = nut('', '', () => datCd({ canh: k }), { 'aria-pressed': String(c.canh === k), 'data-k': k, 'aria-label': t }); b.append(svg(canhMau(k)), h('span', t)); return b; }))),
+    GON && (TAI ? theMay() : theGoogle()),
+    h('div.the', h('h2', 'Màu nhấn'), h('div.mautron', MAU.map(([k, t, m]) => nut([h('i', { style: 'background:' + m }), t], '', () => datCd({ mau: k }), { 'aria-pressed': String(c.mau === k), 'data-k': k }))), !GON && h('label', { style: 'margin-top:18px' }, 'Độ đục của kính', h('input', { type: 'range', min: 55, max: 100, value: c.kinh, id: 'g-k', 'data-k': 'gk', oninput: v => datKinh(+v.target.value), onchange: v => datCd({ kinh: +v.target.value }) }))),
+    !GON && h('div.the', h('h2', 'Cảnh nền'), h('div.canhs', CANH.map(([k, t]) => { const b = nut('', '', () => datCd({ canh: k }), { 'aria-pressed': String(c.canh === k), 'data-k': k, 'aria-label': t }); b.append(svg(canhMau(k)), h('span', t)); return b; }))),
     h('div.the', h('h2', 'Giờ tự học'), h('p.phu', { style: 'margin:4px 0 12px' }, 'Dùng khi trang tìm chỗ trống để xếp lại việc.'), h('div.doi', o('Từ', { type: 'time', id: 'g-s', value: gioO(c.ds), onchange: v => { const p = phutO(v.target.value); if (p != null) datCd({ ds: p }); } }), o('Đến', { type: 'time', id: 'g-e', value: gioO(c.de), onchange: v => { const p = phutO(v.target.value); if (p != null) datCd({ de: p }); } }), o('Tối đa mỗi ngày (giờ)', { id: 'g-m', inputmode: 'decimal', value: so(c.mx / 60), onchange: v => { const s = soVao(v.target.value); if (s > 0 && s <= 16) datCd({ mx: Math.round(s * 60) }); else bao('Nhập số giờ từ 0,5 tới 16.'); } }))),
-    TAI ? [theMay(), theNoi()] : RIENG ? theGoogle() : h('div.the', h('h2', 'Kết nối'), h('div.ct', { style: 'margin-top:8px' }, h('p', 'Google Calendar: ' + (GG[S.gg] || 'Đang lỗi, thử lại sau') + (S.luc ? ', cập nhật ' + vn(S.luc).slice(11, 16) : '')), h('p', 'Ghi chú, nhắc việc, điểm: ' + (S.san ? 'đang lưu trong Claude' : 'chưa nối được chỗ lưu')), S.loiGhi && h('p', S.loiGhi)), h('div.nuts', { style: 'margin-top:12px' }, nut('Lấy lịch mới', '', noiLai, { 'data-k': 'll' }), nut('Chép toàn bộ dữ liệu', '', chepDL, { 'data-k': 'cp' })),
+    GON ? TAI && theNoi() : h('div.the', h('h2', 'Kết nối'), h('div.ct', { style: 'margin-top:8px' }, h('p', 'Google Calendar: ' + (GG[S.gg] || 'Đang lỗi, thử lại sau') + (S.luc ? ', cập nhật ' + vn(S.luc).slice(11, 16) : '')), h('p', 'Ghi chú, nhắc việc, điểm: ' + (S.san ? 'đang lưu trong Claude' : 'chưa nối được chỗ lưu')), S.loiGhi && h('p', S.loiGhi)), h('div.nuts', { style: 'margin-top:12px' }, nut('Lấy lịch mới', '', noiLai, { 'data-k': 'll' }), nut('Chép toàn bộ dữ liệu', '', chepDL, { 'data-k': 'cp' })),
       doiCho(O)),
     !RIENG && theWeb(), TRANGCU && h('div.the', h('h2', 'Mail trường'), h('p', { style: 'margin:6px 0 10px' }, 'Tài liệu của thầy và thông báo của trường vẫn ở trang Hộp thư trường.'), h('a', { href: TRANGCU, target: '_blank', rel: 'noopener' }, 'Mở Hộp thư trường'))]);
 };
@@ -1298,7 +1301,7 @@ const tvCan = () => {
 
 // ---------- Trang Tài liệu ----------
 const TVC = new Set; let TVMO = ''; // TVC: đang chọn, TVMO: nhóm đang mở hết
-const tvGhi = m => ds('ghi').filter(([, v]) => v.mh ? m.ids.includes(v.mh) : tvKhoa(v.n.split('\n')[0]).includes(m.k)), tvBo = m => ds('bo').filter(([, b]) => b.mu ? m.ids.includes(b.mu) : tvKhoa(b.n).includes(m.k)), tvTen = k => (k && k !== '-' && tvLay(k) || {}).n || '';
+const tvGhi = m => ds('ghi').filter(([, v]) => v.mh ? m.ids.includes(v.mh) : tvKhoa(v.n.split('\n')[0]).includes(m.k)), tvBo = m => GON ? [] : ds('bo').filter(([, b]) => b.mu ? m.ids.includes(b.mu) : tvKhoa(b.n).includes(m.k)), tvTen = k => (k && k !== '-' && tvLay(k) || {}).n || '';
 const tvS = m => tvMuc(m) || (m.rg ? m.id : m.k), tvNguon = m => m.ids.concat(m.id).flatMap(i => (lay(maSach(i)) || { x: [] }).x.map(q => ({ ...q, mu: i }))); // nguồn học của môn, kể cả sách giấy
 const tvTep = m => { const N = new Set(tvNguon(m).map(q => maDrive(q.u || '')).filter(Boolean)); return ((m.v || {}).x || []).filter(x => !N.has(x.i)); }, tvDem = m => tvTep(m).length + tvNguon(m).length + tvGhi(m).length + tvBo(m).length;
 const tvChua = () => { if (RIENG) return []; const co = new Set(ds('tv').flatMap(([, v]) => [...v.x.map(x => x.i), ...(v.an || [])])), td = new Set(ds('tv').flatMap(([, v]) => Object.keys(v.td || {}))); return nhomTl().filter(g => !td.has(g.k) && !g.L.every(x => co.has(x.i)) && !tvThuoc(g.ten, '').length && !g.L.some(x => tvThuoc(x.n, '').length)); };
@@ -1322,7 +1325,7 @@ const tvDong = (r, coMon) => {
 const veTaiLieu = () => {
   tvGom(); const M = tvMon(), C = tvChua(), q = $('#tl-q').value.trim(); if (S.tvm !== '?' && !M.some(m => m.k === S.tvm) || S.tvm === '?' && !C.length) { const T = ds('thi').filter(([, t]) => t.y >= nayY()).sort((a, b) => a[1].y < b[1].y ? -1 : 1).map(([, t]) => M.find(m => m.ids.includes(t.mu) || tvKhoa(t.n).includes(m.k))).find(Boolean); S.tvm = (T || M.slice().sort((a, b) => tvDem(b) - tvDem(a))[0] || {}).k || ''; }
   const m = M.find(m => m.k === S.tvm), T = (m && TVD[m.k]) || {}, D = M.map(m => [m.k, m.n, m.hk, tvDem(m)]), H = [...new Set(D.map(d => d[2]))], AI = coAi();
-  $('#tl-mo').textContent = RIENG ? 'Đường dẫn, ghi chú, tệp đã đưa lên và thẻ ôn, gom theo từng môn.' : 'Tệp trên Google Drive, mail, ghi chú và thẻ ôn, gom theo từng môn. Đánh dấu vài tài liệu để Claude tổng hợp.';
+  $('#tl-mo').textContent = RIENG ? 'Đường dẫn, ghi chú và tệp đã đưa lên, chia theo từng môn.' : 'Tệp trên Google Drive, mail, ghi chú và thẻ ôn, gom theo từng môn. Đánh dấu vài tài liệu để Claude tổng hợp.';
   dat('#tl-mon', [D, S.tvm, C.length], () => [
     h('label.tlchon', 'Môn', (() => { const s = h('select', { 'data-k': 'chon', id: 'tl-s' }, H.map(g => h('optgroup', { label: g }, D.filter(d => d[2] === g).map(d => h('option', { value: d[0] }, d[1] + (d[3] ? ' (' + d[3] + ')' : ''))))), C.length ? h('option', { value: '?' }, 'Chưa xếp môn (' + C.length + ')') : null); s.value = S.tvm; s.onchange = () => { s.value === '?' ? (S.tvm = '?', TVC.clear(), $('#tl-q').value = '', nhoXem(), ve()) : tvMo(s.value); }; return s; })()),
     h('div.tlds', H.map(g => [h('h3', g), D.filter(d => d[2] === g).map(d => nut([h('span', d[1]), h('small.so', d[3] || '')], '', () => tvMo(d[0]), { 'aria-pressed': String(d[0] === S.tvm), 'data-k': 'm' + d[0] }))]), C.length ? [h('h3', 'Mới'), nut([h('span', 'Chưa xếp môn'), h('small.so', C.length)], '', () => { S.tvm = '?'; TVC.clear(); $('#tl-q').value = ''; nhoXem(); ve(); }, { 'aria-pressed': String(S.tvm === '?'), 'data-k': 'm?' })] : null),
@@ -1331,7 +1334,7 @@ const veTaiLieu = () => {
     dat('#tl-dau', ['?', C.length], () => [h('h2', 'Chưa xếp môn'), h('p.phu', 'Tệp mới trên Google Drive mà tên không nói rõ thuộc môn nào. Chọn môn một lần, lần sau trang tự nhớ thư mục đó.')]);
     return void dat('#tl-ds', ['?', C.map(g => [g.k, g.ten, g.mt, g.L.length]), D.map(d => d[1])], () => { veTlChon(); return C.slice(0, 40).map(g => h('div.tlx', h('div', h('b', g.ten), h('span', [g.nhom ? g.L.length + ' tệp' : loaiTl(g.L[0].ty), luc1(g.mt)].join(', '))), h('div.nuts', (() => { const s = chon('tlx-' + g.k, [['', 'Xếp vào môn'], ...M.map(m => [m.k, m.n])], ''); s.setAttribute('aria-label', 'Xếp ' + g.ten + ' vào môn'); s.onchange = () => tvGan(g, s.value); return s; })(), g.nhom || !g.L[0].u ? null : h('a.nutlk.phu2', { href: g.L[0].u, target: '_blank', rel: 'noopener' }, 'Mở'), nut('Ẩn', 'tran', () => { const t = lay('tl'), an = t.an || []; ghi('tl', { ...t, an: [...an, ...g.L.map(x => x.i)].slice(-300) }); bao('Đã ẩn ' + g.ten, 'Hoàn tác', () => ghi('tl', { ...lay('tl'), an })); }, { 'aria-label': 'Ẩn ' + g.ten })))); });
   }
-  if (!m) { dat('#tl-dau', 'trong', () => [h('h2', 'Chưa có môn nào'), h('p.trong', 'Thêm môn ở đây hoặc ở mục Môn học, tài liệu sẽ gom về theo tên môn.')]); return void dat('#tl-ds', 'trong', () => { veTlChon(); return []; }); }
+  if (!m) { dat('#tl-dau', 'trong', () => [h('h2', 'Chưa có môn nào'), h('p.trong', GON ? 'Bấm Thêm môn để bắt đầu chia tài liệu.' : 'Thêm môn ở đây hoặc ở mục Môn học, tài liệu sẽ gom về theo tên môn.')]); return void dat('#tl-ds', 'trong', () => { veTlChon(); return []; }); }
   const thi = ds('thi').map(([, t]) => t).filter(t => t.y >= nayY() && (m.ids.includes(t.mu) || tvKhoa(t.n).includes(m.k))).sort((a, b) => a.y < b.y ? -1 : 1)[0], luc = (m.v || {}).luc;
   dat('#tl-dau', [m.k, m.n, tvDem(m), T.dang, T.loi, luc && luc1(luc), thi && thi.y, nayY(), !!mcp], () => [h('div.dauthe', h('h2', m.n), h('div.nuts', nut('Thêm tài liệu', 'nho chinh', () => tvThem(), { 'data-k': 'them' }), !RIENG && nut(T.dang ? 'Đang tìm…' : 'Tìm lại', 'nho', () => tvTim(m, 1), { disabled: !!T.dang || !mcp, 'data-k': 'tim' }), nut('Từ khóa', 'nho', () => tvSua(m), { 'data-k': 'kw' }))),
     h('p.phu', { 'aria-live': 'polite' }, [tvDem(m) + ' mục', thi && (thi.y === nayY() ? 'thi hôm nay' : 'còn ' + cach(nayY(), thi.y) + ' ngày tới ngày thi'), T.dang ? 'đang tìm trong Drive và mail' : luc && !RIENG ? 'tìm lần cuối ' + luc1(luc) : ''].filter(Boolean).join(', ')), T.loi && h('p.hai', T.loi)]);
@@ -1423,6 +1426,68 @@ const tvThem = d => {
     }), nut('Thôi', '', dongHop)], () => ['tl', null, { m: $('#ta-m').value, l: $('#ta-l').value, c: $('#ta-c').value }]);
 };
 
+// ---------- Nên học (chỉ có ở web riêng) ----------
+// Xếp thứ tự môn theo quy tắc cố định: ngày thi, hạn nộp, giờ còn thiếu trong tuần, buổi đã xếp hôm nay, lớp sắp tới, số ngày chưa học.
+// Môn chưa có mục tiêu thì số giờ mỗi tuần nằm ở trường h của tv-<môn>.
+const nhKhoa = m => tvMuc(m) || m.k, nhGio = (m, n) => { const u = tvMuc(m); return u ? gioTuan(lay(u), n) : (m.v || {}).h || 0; };
+const nhDatGio = (m, g) => { const u = tvMuc(m), n = nayY(); if (!u) return ghi(m.id, { t: 'tv', n: m.n, x: [], ...(lay(m.id) || {}), h: g }); const v = lay(u), p = (v.ph || []).find(q => q.a <= n && n <= q.b); ghi(u, datGio(v, n, p ? p.b : cong(n, 365), g)); };
+const nhMoc = () => { // mọi hạn và ngày thi sắp tới, gộp từ nhắc việc, môn thi và lịch
+  const n = nayY(), o = [], da = new Set, vao = (y, ten, thi, K, f, id, x) => { for (const k of K) if (thi && da.has(y + k)) return; for (const k of K) if (thi) da.add(y + k); o.push({ y, ten, thi, K, f, id, x }); };
+  for (const [id, t] of ds('thi')) if (t.y >= n) vao(t.y, 'Thi ' + t.n, 1, tvMon().filter(m => m.ids.includes(t.mu)).map(m => m.k).concat(t.mu ? [] : tvKhoa(t.n)), null, id);
+  for (const [id, v] of ds('nhac')) if (!v.x && cach(n, v.y) >= -14) vao(v.y, v.n, v.y >= n && laThi(v.n) ? 1 : 0, tvKhoa(v.n), () => moNhac(id), id, () => xongNhac(id));
+  for (const e of tatCa().values()) if (e.y >= n && cach(n, e.y) <= 60 && !e.x && !e.b && !e.nghi && laThi(e.ten)) { const K = tvKhoa(e.ten); if (K.length) vao(e.y, e.ten, 1, K, () => moEv(e.i), e.i); }
+  return o.sort((a, b) => a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
+};
+const nhNgay = c => c < 0 ? 'quá hạn ' + -c + ' ngày' : c === 0 ? 'hôm nay' : c === 1 ? 'ngày mai' : 'còn ' + c + ' ngày';
+const nhTinh = () => {
+  const n = nayY(), W = dauTuan(n), M = tvMon(), P = {}, moc = nhMoc(), T = Object.fromEntries(M.map(m => [m.k, { tuan: 0, cuoi: '', nay: null, lop: '' }])), chu = mu => M.find(m => m.k === mu || m.ids.includes(mu));
+  for (let k = -14; k <= 1; k++) {
+    const y = cong(n, k), lich = {}, tap = {};
+    for (const e of trongNgay(y)) {
+      if (e.a == null || e.nghi || e.b || laThi(e.ten)) continue; const K = tvKhoa(e.ten); if (!K.length) continue;
+      for (const q of K) { if (e.g === 'hoc') { if (e.x) lich[q] = (lich[q] || 0) + e.z - e.a; else if (k === 0 && !T[q].nay) T[q].nay = e; } else if (e.g === 'lop' && k >= 0 && !daQua(e)) T[q].lop = T[q].lop || y; }
+    }
+    for (const t of tapNgay(y)) { const m = t.mu && chu(t.mu); if (m) tap[m.k] = (tap[m.k] || 0) + t.p; }
+    for (const q of new Set([...Object.keys(lich), ...Object.keys(tap)])) { const p = Math.max(lich[q] || 0, tap[q] || 0); T[q].cuoi = y; if (y >= W) T[q].tuan += p; }
+  }
+  const qua = (cach(W, n) + 1) / 7;
+  for (const m of M) {
+    const t = T[m.k], g = nhGio(m, n) * 60, ly = []; let d = 0; const thi = moc.find(x => x.thi && x.K.includes(m.k)), han = moc.find(x => !x.thi && x.K.includes(m.k) && cach(n, x.y) <= 14);
+    if (thi && cach(n, thi.y) <= 30) { const c = cach(n, thi.y); d += 25 + 60 * (1 - c / 30); ly.push('thi ' + nhNgay(c)); }
+    if (han) { const c = cach(n, han.y); d += 15 + 50 * (1 - Math.max(0, c) / 14); ly.push('hạn "' + cat(han.ten, 50) + '" ' + nhNgay(c)); }
+    if (t.nay) { d += 25; ly.push('đã xếp ' + gio(t.nay.a) + ' hôm nay'); }
+    if (g > t.tuan) { d += 10 + 25 * Math.min(1, Math.max(0, g * qua - t.tuan) / g); ly.push('còn thiếu ' + khoang(Math.round(g - t.tuan)) + ' tuần này'); }
+    if (t.lop) { d += 12; ly.push(t.lop === n ? 'có lớp hôm nay' : 'có lớp ngày mai'); }
+    if (d && g && (!t.cuoi || cach(t.cuoi, n) >= 3)) { d += 10; if (t.cuoi) ly.push(cach(t.cuoi, n) + ' ngày chưa học'); }
+    if (d && t.cuoi === n) d -= 12; // vừa học xong thì nhường môn khác
+    P[m.k] = { m, d, ly, g, tuan: t.tuan, nay: t.nay, thi: thi && cach(n, thi.y) };
+  }
+  return { moc, L: Object.values(P).sort((a, b) => b.d - a.d) };
+};
+// Mở gì khi ngồi vào bàn: sát thi thì đề, còn lại là nguồn chính, rồi tài liệu ghim hoặc chưa đọc
+const nhTl = p => {
+  const R = tvMuc1(p.m).filter(r => r.x || r.s && r.u), diem = r => (r.chinh ? 40 : 0) + (r.l === 'gh' ? 30 : 0) + (r.x && r.x.x ? -50 : 0) + ((p.thi != null && p.thi <= 10 ? { de: 50, ct: 35, bt: 25 } : { bt: 15, gi: 12, ct: 8 })[r.l] || 0);
+  return R.map(r => [diem(r), r]).sort((a, b) => b[0] - a[0] || b[1].mt - a[1].mt).slice(0, 3).map(x => x[1]);
+};
+const nhBat = p => { if (TAP && TAP.pha === 'hoc') { di('tap-trung'); return bao('Đang có một phiên chạy.'); } if (p.nay) return tapEv(p.nay.i); S.mu = nhKhoa(p.m); tenViec = null; di('tap-trung'); chay(dai, 'hoc', { mu: S.mu, ten: p.m.n }); };
+const nhGioHop = () => {
+  const M = tvMon(), n = nayY(), O = M.map(m => [m, h('input', { inputmode: 'decimal', value: nhGio(m, n) ? so(nhGio(m, n), 2) : '', placeholder: '0', autocomplete: 'off', 'aria-label': 'Giờ mỗi tuần cho ' + m.n })]);
+  hop('Giờ học mỗi tuần', [h('p.phu', 'Để trống môn không cần học thêm. Trang so số giờ này với giờ bạn đã học để gợi ý.'), h('div', O.map(([m, i]) => h('label.nhg', h('span', m.n), i)))],
+    [nut('Lưu', 'chinh', () => { const D = O.map(([m, i]) => [m, i.value.trim() ? soVao(i.value) : 0, i]), sai = D.find(([, g]) => g == null || g < 0 || g > 60); if (sai) { sai[2].focus(); return bao('Giờ mỗi tuần phải là số từ 0 tới 60.'); } for (const [m, g] of D) if (g !== nhGio(m, n)) nhDatGio(m, g); dongHop(); bao('Đã lưu giờ học mỗi tuần.'); }), nut('Thôi', '', dongHop)]);
+};
+const veNenHoc = () => {
+  const { moc, L } = nhTinh(), X = L.filter(p => p.d > 0), p = X[0], n = nayY(), D = p ? nhTl(p) : [], buoc = p && tvMuc(p.m) ? ((lay(tvMuc(p.m)) || {}).x || []).find(s => !s.d) : null, chu = q => { const s = q.ly.slice(0, 3).join(', '); return s ? s[0].toLocaleUpperCase('vi-VN') + s.slice(1) + '.' : ''; }, H = moc.filter(x => cach(n, x.y) <= 60).slice(0, 8);
+  dat('#nh-1', [n, L.length, p && [p.m.k, p.m.n, p.ly, p.nay && p.nay.i], buoc && buoc.n, D.map(r => [r.n, r.u, r.x && r.x.i]), dai], () => !L.length ? [h('h2', 'Chưa có môn nào'), h('p.trong', 'Thêm các môn bạn đang học, rồi đặt ngày thi hoặc số giờ mỗi tuần. Trang sẽ xếp môn nào nên học trước.'), h('div.nuts', nut('Thêm môn', 'chinh', () => tvSua(), { 'data-k': 'm0' }))]
+    : !p ? [h('h2', 'Chưa đủ để gợi ý'), h('p.trong', 'Thêm ngày thi, hạn nộp hoặc số giờ muốn học mỗi tuần cho từng môn.'), h('div.nuts', nut('Đặt giờ mỗi tuần', 'chinh', nhGioHop, { 'data-k': 'g0' }), nut('Thêm hạn, ngày thi', '', () => moNhac(null), { 'data-k': 'h0' }))]
+    : [h('p.phu', 'Nên học trước'), h('h2.nhten', p.m.n), h('p', chu(p)), buoc && h('p', 'Phần tiếp theo: ' + buoc.n),
+      h('div.nuts', nut('Học ' + (p.nay ? Math.min(p.nay.z - p.nay.a, 50) : dai) + ' phút', 'chinh', () => nhBat(p), { 'data-k': 'b' }), p.nay ? null : nut('Xếp 1 giờ vào lịch', '', () => xepHoc(buoc ? buoc.n : p.thi != null && p.thi <= 10 ? 'ôn thi' : 'tự học', '', tvMuc(p.m), p.m.n), { 'data-k': 'x' })),
+      h('div.nhtl', h('h3', 'Tài liệu để mở'), D.length ? D.map(r => h('a.tln', { href: r.x ? tvU(r.x) : r.u, target: '_blank', rel: 'noopener' }, h('b', r.n), h('span', TVL.find(t => t[0] === r.l)[1]))) : h('p.phu', 'Môn này chưa có tài liệu.'), nut('Tất cả tài liệu của môn', 'nho', () => tvMo(p.m.k), { 'data-k': 't' }))]);
+  $('#nh-2').hidden = !L.length; $('#nh-3').hidden = !L.length;
+  dat('#nh-2', [n, L.map(q => [q.m.k, q.m.n, q.ly, q.g, q.tuan, q.d > 0])], () => { const K = X.slice(1, 5), T = L.filter(q => q.tuan); return [h('div.dauthe', h('h2', K.length ? 'Sau đó' : 'Các môn khác'), nut('Giờ mỗi tuần', 'nho', nhGioHop, { 'data-k': 'g' })), K.length ? K.map(q => h('div.nhr', h('button.tln', { type: 'button', onclick: () => tvMo(q.m.k), 'data-k': 'm' + q.m.k }, h('b', q.m.n), h('span', chu(q))), nut('Học', 'nho', () => nhBat(q), { 'data-k': 'b' + q.m.k, 'aria-label': 'Học ' + q.m.n }))) : h('p.trong', 'Chưa có môn nào khác cần học ngay.'),
+    T.length ? h('div', h('h3', 'Đã học tuần này'), h('div.thanh', T.map(q => h('div.m', h('b', q.m.n), h('span.so', so(q.tuan / 60) + (q.g ? ' / ' + so(q.g / 60) : '') + ' giờ'), h('div.ong', h('i', { style: 'width:' + Math.min(100, q.g ? q.tuan / q.g * 100 : 100) + '%' })))))) : null]; });
+  dat('#nh-3', [n, H.map(x => [x.id, x.y, x.ten])], () => [h('div.dauthe', h('h2', 'Hạn và ngày thi'), nut('Thêm', 'nho', () => moNhac(null), { 'data-k': 'h' })), H.length ? H.map(x => h('div.nhr', h(x.f ? 'button.tln' : 'div.tln', x.f ? { type: 'button', onclick: x.f, 'data-k': 'k' + x.id } : null, h('b', x.ten), h('span', ngayChu(x.y) + ', ' + nhNgay(cach(n, x.y)))), x.x ? oTick(0, x.ten, x.x, 'x' + x.id) : null)) : h('p.trong', 'Ghi tên môn trong tên hạn, ví dụ "Thi cuối kỳ Giải tích 2", để trang tính vào gợi ý.')]);
+};
+
 // ---------- Ghi nhanh ----------
 const LOAIK = [['lich', 'Lịch'], ['nhac', 'Nhắc'], ['ghi', 'Ghi chú'], ['chi', 'Chi tiêu']];
 const xemNhanh = (o1, hopx) => {
@@ -1448,8 +1513,8 @@ const moNhanh = s => {
 };
 
 // ---------- Chuyển mục và vẽ ----------
-const VE = { 'tong-quan': veTong, lich: veLich, 'nhac-viec': veNhac, 'tap-trung': () => veTap(), 'mon-hoc': veMon, 'tai-lieu': veTaiLieu, 'the-on': veOn, 'cap-nhat': veCap, 'ghi-chu': veGhi, 'chi-tieu': veChi, 'giao-dien': veGiaoDien };
-const di = v => { v = VE[v] ? v : 'tong-quan'; if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } } const doiMuc = S.v !== v; S.v = v; if (doiMuc && v === 'tai-lieu') setTimeout(tvCan, 0); if (doiMuc && v === 'giao-dien') $('#gd')._sg = ''; if (doiMuc) scrollTo(0, 0); layCan(); ve(); };
+const VE = GON ? { 'nen-hoc': veNenHoc, lich: veLich, 'tai-lieu': veTaiLieu, 'tap-trung': () => veTap(), 'giao-dien': veGiaoDien } : { 'tong-quan': veTong, lich: veLich, 'nhac-viec': veNhac, 'tap-trung': () => veTap(), 'mon-hoc': veMon, 'tai-lieu': veTaiLieu, 'the-on': veOn, 'cap-nhat': veCap, 'ghi-chu': veGhi, 'chi-tieu': veChi, 'giao-dien': veGiaoDien };
+const di = v => { v = VE[v] ? v : MUC[0][0]; if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } } const doiMuc = S.v !== v; S.v = v; if (doiMuc && v === 'tai-lieu') setTimeout(tvCan, 0); if (doiMuc && v === 'giao-dien') $('#gd')._sg = ''; if (doiMuc) scrollTo(0, 0); layCan(); ve(); };
 const noiLai = async () => {
   if (RIENG && RIENG.ma && !RIENG.con()) return RIENG.vao();
   if (!mcp && window.claude && claude.use) mcp = await claude.use('mcp').catch(() => null);
@@ -1468,8 +1533,9 @@ const ve = () => {
   for (const [v] of MUC) $('#v-' + v).hidden = v !== S.v;
   const nh = ds('nhac').filter(([, v]) => !v.x && !v.moc && v.y <= nayY()).length, lo = viecLo().length, gy = choNhan().reduce((s, [, v]) => s + v.x.filter(m => !m.tt && m.y >= nayY()).length, 0), th = denHan().length, SO = { 'nhac-viec': nh, lich: lo, 'cap-nhat': gy, 'the-on': th };
   dat('#muc', [S.v, nh, lo, gy, th], () => MUC.map(([v, t, i]) => h('a', { href: '#' + v, 'data-v': v, 'data-k': v, title: t, 'aria-current': v === S.v ? 'page' : null }, ic(i), h('span', t), SO[v] ? h('i', SO[v]) : null)));
+  if (GON) dat('#duoi', S.v, () => MUC.map(([v, t, i]) => h('a', { href: '#' + v, 'data-v': v, 'aria-current': v === S.v ? 'page' : null }, ic(i), t)));
   const D = ['tong-quan', 'lich', 'tap-trung'];
-  dat('#duoi', [S.v, nh, gy, th], () => { const a = (v, t) => { const m = MUC.find(m => m[0] === v); return h('a', { href: '#' + v, 'data-v': v, 'aria-current': v === S.v ? 'page' : null }, ic(m[2]), t); }; return [a('tong-quan', 'Hôm nay'), a('lich', 'Lịch'), h('button.cong', { type: 'button', 'aria-label': 'Ghi nhanh', onclick: () => moNhanh() }, ic('cong')), a('tap-trung', 'Tập trung'), h('button', { type: 'button', 'aria-current': D.includes(S.v) ? null : 'page', onclick: () => hop('Các mục khác', h('div.nuts', { style: 'display:grid' }, MUC.filter(m => !D.includes(m[0])).map(([v, t, i]) => nut([ic(i), t, SO[v] ? h('i.dem1', SO[v]) : null], '', () => { dongHop(); di(v); }, { style: 'display:flex;gap:12px;align-items:center;min-height:52px' })))) }, ic('them'), 'Thêm', gy + nh ? h('i.dem1', gy + nh) : null)]; });
+  if (!GON) dat('#duoi', [S.v, nh, gy, th], () => { const a = (v, t) => { const m = MUC.find(m => m[0] === v); return h('a', { href: '#' + v, 'data-v': v, 'aria-current': v === S.v ? 'page' : null }, ic(m[2]), t); }; return [a('tong-quan', 'Hôm nay'), a('lich', 'Lịch'), h('button.cong', { type: 'button', 'aria-label': 'Ghi nhanh', onclick: () => moNhanh() }, ic('cong')), a('tap-trung', 'Tập trung'), h('button', { type: 'button', 'aria-current': D.includes(S.v) ? null : 'page', onclick: () => hop('Các mục khác', h('div.nuts', { style: 'display:grid' }, MUC.filter(m => !D.includes(m[0])).map(([v, t, i]) => nut([ic(i), t, SO[v] ? h('i.dem1', SO[v]) : null], '', () => { dongHop(); di(v); }, { style: 'display:flex;gap:12px;align-items:center;min-height:52px' })))) }, ic('them'), 'Thêm', gy + nh ? h('i.dem1', gy + nh) : null)]; });
   veBang(); VE[S.v]();
 };
 

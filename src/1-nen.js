@@ -2,6 +2,7 @@
 // và thay đổi chưa gửi nằm trong db tại data/users/<id chủ trang>, mỗi mục một tài liệu, loại ở trường t.
 // t (thêm ở 4-on.js và 5-nguon.js): op (thay đổi chờ gửi lên lịch) | luu (bản lưu sự kiện một tháng) | nhac | ghi | chi | muc (mục tiêu) | mon (điểm) | tap (phiên tập trung một ngày) | cd (cài đặt)
 // Sự kiện: i id, r id chuỗi lặp, n tên gốc, y ngày, a/z phút bắt đầu/kết thúc, q ngày kết thúc (cả ngày, không tính), l nơi, m mô tả, al phút nhắc, f rảnh
+const GON = !!RIENG; // web riêng chỉ có Nên học, Lịch, Tài liệu, Tập trung và Cài đặt
 const TAI = !!(RIENG && RIENG.tai); // web riêng chạy độc lập, không nối Google
 const CAL = 'Google Calendar', TZ = 'Asia/Ho_Chi_Minh';
 const DN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], DND = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
