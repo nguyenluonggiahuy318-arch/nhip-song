@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="hinh-192.png">
 <link rel="apple-touch-icon" href="hinh-180.png">
-<link rel="stylesheet" href="kieu.css?v=511952953f">
+<link rel="stylesheet" href="kieu.css?v=8adea4c9cc">
 </head>
 <body>
 <div id="canh" aria-hidden="true"></div>
@@ -103,6 +103,18 @@
       <div class="tieude"><h1>Môn học</h1><div class="tab" id="tabmon" role="group" aria-label="Phần"></div></div>
       <div id="mon"></div>
     </section>
+    <section class="v" id="v-tai-lieu" hidden>
+      <div class="tieude"><h1>Tài liệu</h1><p id="tl-mo"></p></div>
+      <div class="tlcot">
+        <div class="the" id="tl-mon"></div>
+        <div class="the tlnd">
+          <div id="tl-dau"></div>
+          <label class="an" for="tl-q">Tìm tài liệu</label><input id="tl-q" type="search" placeholder="Tìm tài liệu ở mọi môn" autocomplete="off">
+          <div id="tl-ds"></div>
+          <div id="tl-chon" role="group" aria-label="Tài liệu đang chọn" hidden></div>
+        </div>
+      </div>
+    </section>
     <section class="v" id="v-the-on" hidden>
       <div class="tieude"><h1>Thẻ ôn</h1></div>
       <div id="on"></div>
@@ -153,6 +165,6 @@
 <dialog id="hop" aria-labelledby="hopten"><form method="dialog" id="hopf"><header><h2 id="hopten"></h2><button type="button" id="hopx" class="tron" aria-label="Đóng"></button></header><div id="hopt"></div><footer id="hopc"></footer></form></dialog>
 <div id="bao" role="status" hidden><span></span><button type="button"></button></div>
 <script src="cau-hinh.js"></script>
-<script src="trang.js?v=fd006df2a9"></script>
+<script src="trang.js?v=4c83f84ccb"></script>
 </body>
 </html>
