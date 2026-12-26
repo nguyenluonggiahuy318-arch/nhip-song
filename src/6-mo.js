@@ -87,7 +87,7 @@ const batDau = d => {
   if (d.o) for (const [k, v] of Object.entries(d.o)) { const e = document.getElementById(k); if (e && v) e.value = v; }
   xemNhanh($('#ng'), $('#ngx')); if (!$('#nv-y').value) $('#nv-y').value = nayY();
   di(location.hash.slice(1) || d.v || 'tong-quan');
-  if (d.f) { const [k, id, v] = d.f; try { if (k === 'ev') { const e = id && tatCa().get(id); if (!id || e) formEv(e || null, v); } else if (k === 'nhac') moNhac(id, v); else if (k === 'muc') formMuc(id, v); else if (k === 'mon') formMon(id, null, v); else if (k === 'ghi') moGhi(id, v); else if (k === 'bo') formBo(id, v); else if (k === 'thi') formThi(id, v); else if (k === 'xep') moXep(v); else moNhanh(v); } catch (e) { } }
+  if (d.f) { const [k, id, v] = d.f; try { if (k === 'ev') { const e = id && tatCa().get(id); if (!id || e) formEv(e || null, v); } else if (k === 'nhac') moNhac(id, v); else if (k === 'muc') formMuc(id, v); else if (k === 'mon') formMon(id, null, v); else if (k === 'ghi') moGhi(id, v); else if (k === 'bo') formBo(id, v); else if (k === 'thi') formThi(id, v); else if (k === 'tlm') formSach(id[0], id[1], v); else if (k === 'xep') moXep(v); else moNhanh(v); } catch (e) { } }
   let phut = nayP(), lan = 0;
   setInterval(() => { if (TAP || S.v === 'tap-trung') veTap(); const p = nayP(); if (p !== phut) { phut = p; ve(); if (++lan % 4 === 0 && !document.hidden) layCan(); nguonCan(); } }, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { ve(); layCan(); nguonCan(); } });
