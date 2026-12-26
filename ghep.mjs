@@ -9,10 +9,11 @@ const css = doc('kieu.css'), js = ['1-nen.js', '2-canh.js', '3-trang.js', '4-mo.
 for (const s of [css, js]) if (/<\/(script|style)/i.test(s)) throw new Error('có thẻ đóng');
 
 const TC = new URL('trang-cu.txt', import.meta.url), cu = existsSync(TC) ? readFileSync(TC, 'utf8').trim() : '';
-ra('index.html', khung.split('/*KIEU*/').join(css).split('/*TRANG*/').join('{\nconst RIENG = null;\n' + thay(js, '/*TRANGCU*/', cu) + '}'));
+const WEB = 'https://nguyenluonggiahuy318-arch.github.io/nhip-song/';
+ra('index.html', khung.split('/*KIEU*/').join(css).split('/*TRANG*/').join('{\nconst RIENG = null;\n' + thay(thay(js, '/*TRANGCU*/', cu), '/*WEB*/', WEB) + '}'));
 
 mkdirSync(new URL('docs/chu/', import.meta.url), { recursive: true });
-const app = '{\n' + doc('0-google.js') + '\n' + thay(js, '/*TRANGCU*/', '').replaceAll('Màu và kính', 'Cài đặt') + '}\n', kieu = doc('chu.css') + css;
+const app = '{\n' + doc('0-google.js') + '\n' + thay(thay(js, '/*TRANGCU*/', ''), '/*WEB*/', '').replaceAll('Màu và kính', 'Cài đặt') + '}\n', kieu = doc('chu.css') + css;
 if (/claude\.ai/.test(app)) throw new Error('còn đường dẫn riêng');
 const ma = s => createHash('sha256').update(s).digest('hex').slice(0, 10);
 let k = khung.replaceAll('Màu và kính', 'Cài đặt').replace(/<meta name="claude:search"[^>]*>\n/, '').replace(/<link rel="preconnect"[^>]*>\n/, '').replace(/<link rel="stylesheet" href="https:[^>]*>\n/, '');

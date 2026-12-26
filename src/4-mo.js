@@ -24,17 +24,17 @@ const moNhanh = s => {
 
 // ---------- Chuyển mục và vẽ ----------
 const VE = { 'tong-quan': veTong, lich: veLich, 'nhac-viec': veNhac, 'tap-trung': () => veTap(), 'mon-hoc': veMon, 'ghi-chu': veGhi, 'chi-tieu': veChi, 'giao-dien': veGiaoDien };
-const di = v => { v = VE[v] ? v : 'tong-quan'; if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } } const doiMuc = S.v !== v; S.v = v; if (doiMuc) scrollTo(0, 0); layCan(); ve(); };
+const di = v => { v = VE[v] ? v : 'tong-quan'; if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } } const doiMuc = S.v !== v; S.v = v; if (doiMuc && v === 'giao-dien') $('#gd')._sg = ''; if (doiMuc) scrollTo(0, 0); layCan(); ve(); };
 const noiLai = async () => {
   if (RIENG && RIENG.ma && !RIENG.con()) return RIENG.vao();
   if (!mcp && window.claude && claude.use) mcp = await claude.use('mcp').catch(() => null);
-  if (!mcp) { S.gg = 'khong'; ve(); return bao(RIENG ? 'Trang chưa có mã ứng dụng Google nên chưa đăng nhập được.' : 'Trang chưa dùng được Google Calendar ở đây. Mở trang trong ứng dụng Claude rồi thử lại.'); }
+  if (!mcp) { S.gg = 'khong'; ve(); return bao('Trang chưa dùng được Google Calendar ở đây. Mở trang trong ứng dụng Claude rồi thử lại.'); }
   bao('Đang lấy lịch'); await layCan(true); if (S.gg === 'noi') { bao('Lịch đã mới nhất.'); guiHang(true); } else bao('Chưa lấy được lịch. ' + (GG[S.gg] || 'Thử lại sau') + '.');
 };
 const veBang = () => {
   const O = ds('op').filter(([, o]) => !(o.cho > Date.now())), L = ds('luu'), hong = S.gg !== 'cho' && S.gg !== 'noi', B = $('#bang');
   const vao = RIENG && RIENG.ma && !RIENG.con(), xem = L.length ? 'Đang xem bản lưu ' + (m => m.slice(11, 16) + ' ngày ' + dm(m.slice(0, 10)))(vn(Math.max(...L.map(l => l[1].luc)))) + '. ' : '';
-  const cau = RIENG && !RIENG.ma ? ['Trang chưa nối Google: thiếu mã ứng dụng. Dữ liệu đang lưu trên máy này.'] : RIENG && RIENG.loi ? [RIENG.loi, 'Đăng nhập Google', () => RIENG.vao()]
+  const cau = TAI ? (S.khongLuu ? [S.khongLuu] : S.san && RIENG.trong() && !O.length ? ['Trang đang trống. Có dữ liệu ở máy khác hoặc trong Claude thì chép ở đó, dán vào đây.', 'Dán dữ liệu', danTay] : null) : RIENG && RIENG.loi ? [RIENG.loi, 'Đăng nhập Google', () => RIENG.vao()]
     : vao && (hong || O.length) ? [xem + (O.length ? O.length + ' thay đổi chờ lên Google Calendar. ' : '') + 'Đăng nhập Google để thấy lịch mới nhất và đồng bộ các máy.', 'Đăng nhập Google', () => RIENG.vao()]
     : S.canPhep && O.length ? [O.length + ' thay đổi chưa lên Google Calendar vì chưa được cho phép.', 'Gửi lên lịch', () => guiHang(true)] : hong ? [xem ? xem + 'Nối Google Calendar để thấy lịch mới nhất.' : 'Nối Google Calendar để thấy lịch của bạn.', 'Nối Google Calendar', noiLai] : S.khongLuu ? [S.khongLuu, 'Thử lại', () => { S.khongLuu = ''; noiKho(); ve(); }] : null;
   B.hidden = !cau; if (cau) dat(B, cau.slice(0, 2), () => [h('span', cau[0]), cau[1] && nut(cau[1], 'chinh nho', cau[2])]);
@@ -89,7 +89,8 @@ const batDau = d => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { ve(); layCan(); } });
   let hr = 0; addEventListener('resize', () => { clearTimeout(hr); hr = setTimeout(ve, 120); });
   if (!window.claude || !claude.use) { S.gg = 'khong'; S.khongLuu = 'Mở trang trong Claude để lưu dữ liệu.'; return ve(); }
-  if (RIENG) { RIENG.khiDoi = ve; RIENG.ranh = () => !HOP.open && !TAP && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ''); RIENG.batDau(); }
+  if (TAI) { $('#nv-b').checked = false; $('#nv-b').closest('label').hidden = true; }
+  if (RIENG) { RIENG.doiLich = () => { thang.clear(); EV = null; layCan(true); }; RIENG.khiDoi = ve; if (RIENG.gui) { const g = RIENG.gui; RIENG.gui = ''; khiSan(() => setTimeout(() => nhanDL(g, 1), 50)); } RIENG.ranh = () => !HOP.open && !TAP && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ''); RIENG.batDau(); }
   noiKho(); claude.use('mcp').catch(() => null).then(m => { mcp = m; if (!m) { S.gg = 'khong'; return ve(); } layCan(); });
 };
 const hot = window.claude && claude.hot;

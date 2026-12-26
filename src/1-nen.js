@@ -2,6 +2,7 @@
 // và thay đổi chưa gửi nằm trong db tại data/users/<id chủ trang>, mỗi mục một tài liệu, loại ở trường t.
 // t: op (thay đổi chờ gửi lên lịch) | luu (bản lưu sự kiện một tháng) | nhac | ghi | chi | muc (mục tiêu) | mon (điểm) | tap (phiên tập trung một ngày) | cd (cài đặt)
 // Sự kiện: i id, r id chuỗi lặp, n tên gốc, y ngày, a/z phút bắt đầu/kết thúc, q ngày kết thúc (cả ngày, không tính), l nơi, m mô tả, al phút nhắc, f rảnh
+const TAI = !!(RIENG && RIENG.tai); // web riêng chạy độc lập, không nối Google
 const CAL = 'Google Calendar', TZ = 'Asia/Ho_Chi_Minh';
 const DN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], DND = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const NHOM = { lop: 'Lớp học', hoc: 'Tự học', cn: 'Cá nhân', han: 'Hạn' };
@@ -154,7 +155,7 @@ const layThang = (m, ep) => {
       dangLay.delete(m);
       if (gui !== (S.soGui || 0)) return layThang(m, true);
       const v = [...x.values()], id = 'luu-' + m, cu = lay(id); thang.set(m, { luc: Date.now(), x: v }); S.gg = 'noi'; S.luc = Date.now(); henGui();
-      if (!cu || JSON.stringify(cu.x) !== JSON.stringify(v)) khiSan(() => ghi(id, { t: 'luu', m, luc: Date.now(), x: v }));
+      if (!TAI && (!cu || JSON.stringify(cu.x) !== JSON.stringify(v))) khiSan(() => ghi(id, { t: 'luu', m, luc: Date.now(), x: v }));
     } catch (e) { dangLay.delete(m); if (!thang.size || /approval|connected|reauth|policy|granted|chua_bat/.test(e && e.code)) S.gg = (e && e.code) || 'loi'; }
     doi();
   })();
@@ -185,13 +186,20 @@ const guiHang = async tay => {
     } catch (e) {
       const c = (e && e.code) || 'loi', tin = String((e && e.message) || '');
       if (DUNG.test(c)) { S.canPhep = c; break; }
-      if (o.k !== 'tao' && /not.?found|404|410|deleted/i.test(tin)) { ghi(id, null); bao('Việc này không còn trên Google Calendar.'); continue; }
+      if (o.k !== 'tao' && /not.?found|404|410|deleted/i.test(tin)) { ghi(id, null); bao('Việc này không còn trên ' + (TAI ? 'lịch.' : 'Google Calendar.')); continue; }
       if (c === 'tool_error') { ghi(id, { ...o, loi: 1 }); bao('Google Calendar chưa nhận một thay đổi. Xem ở mục Màu và kính.'); continue; }
       sau = 20000; break;
     }
   }
   S.dangGui = false; doi(); if (sau) henGui(sau); else if (!S.canPhep && ds('op').some(([, o]) => !o.loi)) henGui(600);
 };
+
+// ---------- Mang dữ liệu sang nơi khác ----------
+const chayLuong = async (o, L) => new Uint8Array(await new Response(new Blob([o]).stream().pipeThrough(L)).arrayBuffer());
+const nen = async s => { const b = await chayLuong(s, new CompressionStream('deflate-raw')); let c = ''; for (let i = 0; i < b.length; i += 8192) c += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(c).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const giaiNen = async s => new TextDecoder().decode(await chayLuong(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw')));
+const goiDL = () => { const m = new Map(tho); for (const [k, v] of phu) v === null ? m.delete(k) : m.set(k, v); return JSON.stringify({ ung_dung: 'nhip-song', v: 1, d: Object.fromEntries([...m].filter(([k]) => !/^(op|luu)-/.test(k))), ...(TAI ? { s: RIENG.lich() } : { l: [...tatCa().values()].map(e => Object.fromEntries(['i', 'r', 'n', 'y', 'a', 'z', 'q', 'l', 'm', 'al', 'f'].filter(k => e[k] != null && e[k] !== '').map(k => [k, e[k]]))) }) }); };
+const chepDL = async () => { let s = goiDL(); try { s = 'NS1:' + await nen(s); } catch (e) { } try { await navigator.clipboard.writeText(s); bao('Đã chép toàn bộ dữ liệu.'); } catch (e) { hop('Chép dữ liệu', [h('p', 'Giữ vào ô, chọn tất cả rồi chép.'), h('textarea', { rows: 6, readonly: true, value: s, id: 'dl-c' })], [nut('Xong', 'chinh', dongHop)]); $('#dl-c').select(); } };
 
 // ---------- Mục tiêu, giờ học, xếp lại ----------
 const khopMuc = ten => { const k = ' ' + kd(ten).replace(/[^a-z0-9]+/g, ' ') + ' '; let o = null, d = 0; for (const [id, m] of ds('muc')) for (const w of [...(m.kw || []), kd(m.n)]) if (w && w.length > d && k.includes(' ' + w + ' ')) { o = id; d = w.length; } return o; };

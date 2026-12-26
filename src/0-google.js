@@ -1,4 +1,5 @@
-// Cổng Google, chỉ có trong bản web riêng. Trang gọi thẳng Google từ trình duyệt, không qua máy chủ nào khác.
+// Cổng dữ liệu của bản web riêng. Không có mã ứng dụng Google (NS_MA trống) thì trang chạy độc lập: lịch cũng lưu trên máy.
+// Có mã: Trang gọi thẳng Google từ trình duyệt, không qua máy chủ nào khác.
 // Sự kiện: Google Calendar. Phần còn lại: lưu trên máy (khóa nk:<id>) và gộp với tệp nhip-song.json
 // trong thư mục ẩn dành cho ứng dụng trên Google Drive của người dùng. Mỗi mục mang giờ sửa l, bản mới hơn thắng; v null là đã xóa.
 const RIENG = (() => {
@@ -6,7 +7,7 @@ const RIENG = (() => {
   const PHEP = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/drive.appdata'], K0 = 'nk:', MUI = 'Asia/Ho_Chi_Minh';
   const doc = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, cat = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const VE = location.origin + location.pathname.replace(/index\.html$/, '');
-  const R = { ma: MA, loi: '', loiKho: '', luc: doc('ng-luc', 0), ranh: () => true, khiDoi: () => { } };
+  const R = { ma: MA, tai: !MA, loi: '', loiKho: '', luc: doc('ng-luc', 0), ranh: () => true, khiDoi: () => { }, doiLich: () => { } };
 
   // ----- Đăng nhập: chuyển sang trang của Google rồi quay về, thẻ vào cửa nằm sau dấu # -----
   let vi = doc('ng-vi', null);
@@ -64,7 +65,28 @@ const RIENG = (() => {
     update_event: async i => doiEv(await xin(EVS + '/' + encodeURIComponent(i.eventId), { method: 'PATCH', body: than(i) })),
     delete_event: i => xin(EVS + '/' + encodeURIComponent(i.eventId), { method: 'DELETE' })
   };
-  const mcp = { callTool: async (sv, t, i) => ({ payload: await LENH[t](i) }) };
+
+  // ----- Lịch trên máy: một khóa ng-lich giữ mọi sự kiện, cùng dạng với Google. huy là một buổi đã xóa trong chuỗi lặp -----
+  let SK = doc('ng-lich', {}); const NG = 864e5, catSK = () => nhet('ng-lich', JSON.stringify(SK));
+  const moc = d => Date.parse(d.date ? d.date + 'T00:00:00+07:00' : d.dateTime), lech = (d, ms) => d.date ? { date: new Date(moc(d) + ms + 252e5).toISOString().slice(0, 10) } : { ...d, dateTime: new Date(moc(d) + ms).toISOString().slice(0, 19) + 'Z' };
+  const buoi = (e, k) => { const ms = k * (/DAILY/.test(e.recurrence[0]) ? NG : 7 * NG), { recurrence, ...c } = e; return { ...c, start: lech(e.start, ms), end: lech(e.end, ms), recurringEventId: e.id, id: e.id + '_' + new Date(moc(e.start) + ms + 252e5).toISOString().slice(0, 10).replace(/-/g, '') }; };
+  const timBuoi = id => { const m = /^(.+)_(\d{4})(\d\d)(\d\d)$/.exec(id), e = m && SK[m[1]]; if (!e || !e.recurrence) return null; const k = Math.round((Date.parse(m[2] + '-' + m[3] + '-' + m[4] + 'T00:00:00Z') - Date.parse(new Date(moc(e.start) + 252e5).toISOString().slice(0, 10) + 'T00:00:00Z')) / (/DAILY/.test(e.recurrence[0]) ? NG : 7 * NG)); return buoi(e, k); };
+  const TAI = {
+    list_events: i => {
+      const a = Date.parse(luc(i.startTime)), z = Date.parse(luc(i.endTime)), L = [];
+      for (const e of Object.values(SK)) {
+        if (e.huy) continue; const s = moc(e.start), d = moc(e.end) - s; if (!e.recurrence) { if (s < z && s + d > a) L.push(e); continue; }
+        const b = /DAILY/.test(e.recurrence[0]) ? NG : 7 * NG; for (let k = Math.max(0, Math.floor((a - d - s) / b)); s + k * b < z; k++) { const x = buoi(e, k); if (s + k * b + d > a && !SK[x.id]) L.push(x); }
+      }
+      return { events: L.sort((x, y) => moc(x.start) - moc(y.start)).map(doiEv), timeZone: MUI, accessRole: 'owner' };
+    },
+    create_event: i => { const id = 'm' + (i.ma || Date.now().toString(36)).replace(/[^\w]/g, ''); SK[id] = { id, status: 'confirmed', ...than(i, 1) }; catSK(); return doiEv(SK[id]); },
+    update_event: i => { const e = SK[i.eventId] && !SK[i.eventId].huy ? SK[i.eventId] : timBuoi(i.eventId); if (!e) throw { code: 'tool_error', so: 404, message: '404 Not Found' }; SK[e.id] = { ...e, ...than(i, 1), sua: 1 }; catSK(); return doiEv(SK[e.id]); },
+    delete_event: i => { const e = SK[i.eventId] || timBuoi(i.eventId); if (e) { if (e.recurringEventId && SK[e.recurringEventId]) SK[e.id] = { id: e.id, huy: 1 }; else delete SK[e.id]; catSK(); } return {}; }
+  };
+  const mcp = { callTool: async (sv, t, i) => ({ payload: await (MA ? LENH : TAI)[t](i) }) };
+  // Dạng gọn của trang (xem đầu 1-nen.js) sang dạng của Google
+  const tuGon = e => ({ id: e.i, status: 'confirmed', summary: e.n || '', ...(e.r ? { recurringEventId: e.r } : {}), ...(e.l ? { location: e.l } : {}), ...(e.m ? { description: e.m } : {}), ...(e.f ? { transparency: 'transparent' } : {}), ...(e.al >= 0 ? { reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: e.al }] } } : {}), start: e.a == null ? { date: e.y } : { dateTime: iso(e.y, e.a) + '+07:00' }, end: e.a == null ? { date: e.q || cong(e.y, 1) } : { dateTime: iso(e.y, e.z) + '+07:00' } });
 
   // ----- Chỗ lưu trên máy -----
   const K = new Map, nghe = new Set, tai = id => /^(op|luu)-/.test(id); // tai: chỉ giữ trên máy này
@@ -76,7 +98,7 @@ const RIENG = (() => {
   const cat1 = (id, v, l) => { const o = { l, v }; if (v === null && tai(id)) { localStorage.removeItem(K0 + id); K.delete(id); return; } nhet(K0 + id, JSON.stringify(o)); K.set(id, o); };
   const dat1 = async (id, v) => { cat1(id, v === null ? null : JSON.parse(JSON.stringify(v)), Math.max(Date.now(), ((K.get(id) || {}).l || 0) + 1)); if (!tai(id)) { cat('ng-ban', ++ban); henDongBo(2500); } setTimeout(baoKho, 0); };
   const db = { collection: () => ({ doc: id => ({ id, set: v => dat1(id, v), delete: () => dat1(id, null) }), onSnapshot: f => { nghe.add(f); setTimeout(() => nghe.has(f) && f(anh()), 0); return () => nghe.delete(f); } }) };
-  addEventListener('storage', e => { if (!e.key) return; if (e.key === 'ng-vi') vi = doc('ng-vi', null); else if (e.key === 'ng-ban') ban = doc('ng-ban', 0); else if (e.key.startsWith(K0)) { const id = e.key.slice(K0.length), o = doc(e.key, null); dung(o) ? K.set(id, o) : K.delete(id); baoKho(); } });
+  addEventListener('storage', e => { if (!e.key) return; if (e.key === 'ng-vi') vi = doc('ng-vi', null); else if (e.key === 'ng-lich') { SK = doc('ng-lich', {}); R.doiLich(); } else if (e.key === 'ng-ban') ban = doc('ng-ban', 0); else if (e.key.startsWith(K0)) { const id = e.key.slice(K0.length), o = doc(e.key, null); dung(o) ? K.set(id, o) : K.delete(id); baoKho(); } });
 
   // ----- Gộp với tệp trên Drive -----
   const gop = d => { let n = 0; for (const [id, o] of Object.entries(d || {})) if (/^[\w\-.]{1,200}$/.test(id) && !tai(id) && dung(o) && o.l > ((K.get(id) || {}).l || 0)) { cat1(id, o.v, o.l); n++; } return n; };
@@ -95,7 +117,7 @@ const RIENG = (() => {
     cat('ng-so', so); ban = Math.max(0, ban - b0); cat('ng-ban', ban || null); if (moi) baoKho();
   };
   const dongBo = () => dang || (dang = (async () => {
-    if (!R.con() || navigator.onLine === false) return false;
+    if (!MA || !R.con() || navigator.onLine === false) return false;
     try { await lam(); R.loiKho = ''; R.luc = Date.now(); cat('ng-luc', R.luc); return true; }
     catch (e) { R.loiKho = { needs_reauth: '', chua_bat: 'Chưa bật Google Drive API cho ứng dụng.', not_granted: 'Chưa được phép lưu vào Google Drive.', hong: 'Tệp lưu trên Google Drive không đọc được, trang không ghi đè lên nó.' }[e && e.code] ?? 'Chưa đồng bộ được, trang sẽ tự thử lại.'; return false; }
     finally { dang = null; R.khiDoi(); if (ban && R.con()) henDongBo(R.loiKho ? 30000 : 2500); }
@@ -105,9 +127,16 @@ const RIENG = (() => {
   R.batDau = () => { if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => { }); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); R.tuVao().then(d => { if (!d) dongBo(); }); setInterval(() => { if (!document.hidden) dongBo(); }, 12e4); addEventListener('online', () => henDongBo(500)); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (ban) dongBo(); } else R.con() ? dongBo() : R.tuVao(); }); };
 
   // ----- Xuất, nhập, đăng xuất -----
-  R.xuat = () => JSON.stringify({ ung_dung: 'nhip-song', v: 1, d: Object.fromEntries([...K].filter(([k, o]) => o.v && !tai(k)).map(([k, o]) => [k, o.v])) });
-  R.nhap = async chu => { let j; try { j = JSON.parse(chu); } catch (e) { return null; } const d = j && typeof j === 'object' && (j.d || j); if (!d || typeof d !== 'object') return null; let them = 0, giu = 0; for (const [id, v] of Object.entries(d)) { if (!/^[\w\-.]{1,200}$/.test(id) || tai(id) || !v || typeof v !== 'object' || typeof v.t !== 'string') continue; if ((K.get(id) || {}).v) giu++; else { await dat1(id, v); them++; } } return them + giu ? { them, giu } : null; };
+  // Nhận tệp đã xuất, chuỗi NS1:... hoặc cả đường dẫn chuyển dữ liệu. Mục đã có trên máy thì giữ nguyên.
+  R.doc = async chu => { const m = /(?:^NS1:|[#&]nhap=)([\w-]+)/.exec(chu.trim()), j = JSON.parse(m ? await giaiNen(m[1]) : chu); if (!j || typeof j !== 'object') throw 0; const d = j.d || (j.l ? {} : j); return { d: Object.entries(d).filter(([id, v]) => /^[\w\-.]{1,200}$/.test(id) && !tai(id) && v && typeof v === 'object' && typeof v.t === 'string'), l: (Array.isArray(j.l) ? j.l : []).filter(e => e && typeof e.i === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.y) && (e.a == null || Number.isFinite(e.a) && e.z > e.a)), s: Object.values(j.s && typeof j.s === 'object' ? j.s : {}).filter(e => e && typeof e.id === 'string' && (e.huy || e.start && e.end && moc(e.end) >= moc(e.start) && (!e.recurrence || /^RRULE:FREQ=(DAILY|WEEKLY)/.test(e.recurrence[0])))) }; };
+  R.nhap = async o => {
+    let them = 0, giu = 0; for (const [id, v] of o.d) { if ((K.get(id) || {}).v) giu++; else { await dat1(id, v); them++; } }
+    let ev = 0; if (R.tai && o.l.length + o.s.length) { for (const e of [...o.l.map(tuGon), ...o.s]) if (!(SK[e.id] && (SK[e.id].sua || SK[e.id].huy))) { SK[e.id] = e; if (!e.huy) ev++; } catSK(); R.doiLich(); } return { them, giu, ev };
+  };
+  R.lich = () => SK;
+  R.trong = () => ![...K].some(([k, o]) => o.v && !tai(k) && k !== 'cd') && !Object.keys(SK).length;
+  R.gui = /[#&]nhap=[\w-]+/.test(location.hash) ? location.hash : ''; if (R.gui) history.replaceState(null, '', location.pathname + '#tong-quan');
   R.ra = xoa => { for (const k of Object.keys(localStorage)) if (/^ng-/.test(k) && (xoa || k !== 'ng-ban') || xoa && /^(nk:|ns-)/.test(k)) localStorage.removeItem(k); location.reload(); };
-  window.claude = { use: async n => ({ db, user: { id: async () => 'rieng' }, mcp: MA ? mcp : null })[n] || null };
+  window.claude = { use: async n => ({ db, user: { id: async () => 'rieng' }, mcp })[n] || null };
   return R;
 })();
