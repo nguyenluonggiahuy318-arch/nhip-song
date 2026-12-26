@@ -1,5 +1,6 @@
 {
-// Cổng Google, chỉ có trong bản web riêng. Trang gọi thẳng Google từ trình duyệt, không qua máy chủ nào khác.
+// Cổng dữ liệu của bản web riêng. Không có mã ứng dụng Google (NS_MA trống) thì trang chạy độc lập: lịch cũng lưu trên máy.
+// Có mã: Trang gọi thẳng Google từ trình duyệt, không qua máy chủ nào khác.
 // Sự kiện: Google Calendar. Phần còn lại: lưu trên máy (khóa nk:<id>) và gộp với tệp nhip-song.json
 // trong thư mục ẩn dành cho ứng dụng trên Google Drive của người dùng. Mỗi mục mang giờ sửa l, bản mới hơn thắng; v null là đã xóa.
 const RIENG = (() => {
@@ -7,7 +8,7 @@ const RIENG = (() => {
   const PHEP = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/drive.appdata'], K0 = 'nk:', MUI = 'Asia/Ho_Chi_Minh';
   const doc = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, cat = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const VE = location.origin + location.pathname.replace(/index\.html$/, '');
-  const R = { ma: MA, loi: '', loiKho: '', luc: doc('ng-luc', 0), ranh: () => true, khiDoi: () => { } };
+  const R = { ma: MA, tai: !MA, loi: '', loiKho: '', luc: doc('ng-luc', 0), ranh: () => true, khiDoi: () => { }, doiLich: () => { } };
 
   // ----- Đăng nhập: chuyển sang trang của Google rồi quay về, thẻ vào cửa nằm sau dấu # -----
   let vi = doc('ng-vi', null);
@@ -65,7 +66,28 @@ const RIENG = (() => {
     update_event: async i => doiEv(await xin(EVS + '/' + encodeURIComponent(i.eventId), { method: 'PATCH', body: than(i) })),
     delete_event: i => xin(EVS + '/' + encodeURIComponent(i.eventId), { method: 'DELETE' })
   };
-  const mcp = { callTool: async (sv, t, i) => ({ payload: await LENH[t](i) }) };
+
+  // ----- Lịch trên máy: một khóa ng-lich giữ mọi sự kiện, cùng dạng với Google. huy là một buổi đã xóa trong chuỗi lặp -----
+  let SK = doc('ng-lich', {}); const NG = 864e5, catSK = () => nhet('ng-lich', JSON.stringify(SK));
+  const moc = d => Date.parse(d.date ? d.date + 'T00:00:00+07:00' : d.dateTime), lech = (d, ms) => d.date ? { date: new Date(moc(d) + ms + 252e5).toISOString().slice(0, 10) } : { ...d, dateTime: new Date(moc(d) + ms).toISOString().slice(0, 19) + 'Z' };
+  const buoi = (e, k) => { const ms = k * (/DAILY/.test(e.recurrence[0]) ? NG : 7 * NG), { recurrence, ...c } = e; return { ...c, start: lech(e.start, ms), end: lech(e.end, ms), recurringEventId: e.id, id: e.id + '_' + new Date(moc(e.start) + ms + 252e5).toISOString().slice(0, 10).replace(/-/g, '') }; };
+  const timBuoi = id => { const m = /^(.+)_(\d{4})(\d\d)(\d\d)$/.exec(id), e = m && SK[m[1]]; if (!e || !e.recurrence) return null; const k = Math.round((Date.parse(m[2] + '-' + m[3] + '-' + m[4] + 'T00:00:00Z') - Date.parse(new Date(moc(e.start) + 252e5).toISOString().slice(0, 10) + 'T00:00:00Z')) / (/DAILY/.test(e.recurrence[0]) ? NG : 7 * NG)); return buoi(e, k); };
+  const TAI = {
+    list_events: i => {
+      const a = Date.parse(luc(i.startTime)), z = Date.parse(luc(i.endTime)), L = [];
+      for (const e of Object.values(SK)) {
+        if (e.huy) continue; const s = moc(e.start), d = moc(e.end) - s; if (!e.recurrence) { if (s < z && s + d > a) L.push(e); continue; }
+        const b = /DAILY/.test(e.recurrence[0]) ? NG : 7 * NG; for (let k = Math.max(0, Math.floor((a - d - s) / b)); s + k * b < z; k++) { const x = buoi(e, k); if (s + k * b + d > a && !SK[x.id]) L.push(x); }
+      }
+      return { events: L.sort((x, y) => moc(x.start) - moc(y.start)).map(doiEv), timeZone: MUI, accessRole: 'owner' };
+    },
+    create_event: i => { const id = 'm' + (i.ma || Date.now().toString(36)).replace(/[^\w]/g, ''); SK[id] = { id, status: 'confirmed', ...than(i, 1) }; catSK(); return doiEv(SK[id]); },
+    update_event: i => { const e = SK[i.eventId] && !SK[i.eventId].huy ? SK[i.eventId] : timBuoi(i.eventId); if (!e) throw { code: 'tool_error', so: 404, message: '404 Not Found' }; SK[e.id] = { ...e, ...than(i, 1), sua: 1 }; catSK(); return doiEv(SK[e.id]); },
+    delete_event: i => { const e = SK[i.eventId] || timBuoi(i.eventId); if (e) { if (e.recurringEventId && SK[e.recurringEventId]) SK[e.id] = { id: e.id, huy: 1 }; else delete SK[e.id]; catSK(); } return {}; }
+  };
+  const mcp = { callTool: async (sv, t, i) => ({ payload: await (MA ? LENH : TAI)[t](i) }) };
+  // Dạng gọn của trang (xem đầu 1-nen.js) sang dạng của Google
+  const tuGon = e => ({ id: e.i, status: 'confirmed', summary: e.n || '', ...(e.r ? { recurringEventId: e.r } : {}), ...(e.l ? { location: e.l } : {}), ...(e.m ? { description: e.m } : {}), ...(e.f ? { transparency: 'transparent' } : {}), ...(e.al >= 0 ? { reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: e.al }] } } : {}), start: e.a == null ? { date: e.y } : { dateTime: iso(e.y, e.a) + '+07:00' }, end: e.a == null ? { date: e.q || cong(e.y, 1) } : { dateTime: iso(e.y, e.z) + '+07:00' } });
 
   // ----- Chỗ lưu trên máy -----
   const K = new Map, nghe = new Set, tai = id => /^(op|luu)-/.test(id); // tai: chỉ giữ trên máy này
@@ -77,7 +99,7 @@ const RIENG = (() => {
   const cat1 = (id, v, l) => { const o = { l, v }; if (v === null && tai(id)) { localStorage.removeItem(K0 + id); K.delete(id); return; } nhet(K0 + id, JSON.stringify(o)); K.set(id, o); };
   const dat1 = async (id, v) => { cat1(id, v === null ? null : JSON.parse(JSON.stringify(v)), Math.max(Date.now(), ((K.get(id) || {}).l || 0) + 1)); if (!tai(id)) { cat('ng-ban', ++ban); henDongBo(2500); } setTimeout(baoKho, 0); };
   const db = { collection: () => ({ doc: id => ({ id, set: v => dat1(id, v), delete: () => dat1(id, null) }), onSnapshot: f => { nghe.add(f); setTimeout(() => nghe.has(f) && f(anh()), 0); return () => nghe.delete(f); } }) };
-  addEventListener('storage', e => { if (!e.key) return; if (e.key === 'ng-vi') vi = doc('ng-vi', null); else if (e.key === 'ng-ban') ban = doc('ng-ban', 0); else if (e.key.startsWith(K0)) { const id = e.key.slice(K0.length), o = doc(e.key, null); dung(o) ? K.set(id, o) : K.delete(id); baoKho(); } });
+  addEventListener('storage', e => { if (!e.key) return; if (e.key === 'ng-vi') vi = doc('ng-vi', null); else if (e.key === 'ng-lich') { SK = doc('ng-lich', {}); R.doiLich(); } else if (e.key === 'ng-ban') ban = doc('ng-ban', 0); else if (e.key.startsWith(K0)) { const id = e.key.slice(K0.length), o = doc(e.key, null); dung(o) ? K.set(id, o) : K.delete(id); baoKho(); } });
 
   // ----- Gộp với tệp trên Drive -----
   const gop = d => { let n = 0; for (const [id, o] of Object.entries(d || {})) if (/^[\w\-.]{1,200}$/.test(id) && !tai(id) && dung(o) && o.l > ((K.get(id) || {}).l || 0)) { cat1(id, o.v, o.l); n++; } return n; };
@@ -96,7 +118,7 @@ const RIENG = (() => {
     cat('ng-so', so); ban = Math.max(0, ban - b0); cat('ng-ban', ban || null); if (moi) baoKho();
   };
   const dongBo = () => dang || (dang = (async () => {
-    if (!R.con() || navigator.onLine === false) return false;
+    if (!MA || !R.con() || navigator.onLine === false) return false;
     try { await lam(); R.loiKho = ''; R.luc = Date.now(); cat('ng-luc', R.luc); return true; }
     catch (e) { R.loiKho = { needs_reauth: '', chua_bat: 'Chưa bật Google Drive API cho ứng dụng.', not_granted: 'Chưa được phép lưu vào Google Drive.', hong: 'Tệp lưu trên Google Drive không đọc được, trang không ghi đè lên nó.' }[e && e.code] ?? 'Chưa đồng bộ được, trang sẽ tự thử lại.'; return false; }
     finally { dang = null; R.khiDoi(); if (ban && R.con()) henDongBo(R.loiKho ? 30000 : 2500); }
@@ -106,10 +128,17 @@ const RIENG = (() => {
   R.batDau = () => { if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => { }); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); R.tuVao().then(d => { if (!d) dongBo(); }); setInterval(() => { if (!document.hidden) dongBo(); }, 12e4); addEventListener('online', () => henDongBo(500)); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (ban) dongBo(); } else R.con() ? dongBo() : R.tuVao(); }); };
 
   // ----- Xuất, nhập, đăng xuất -----
-  R.xuat = () => JSON.stringify({ ung_dung: 'nhip-song', v: 1, d: Object.fromEntries([...K].filter(([k, o]) => o.v && !tai(k)).map(([k, o]) => [k, o.v])) });
-  R.nhap = async chu => { let j; try { j = JSON.parse(chu); } catch (e) { return null; } const d = j && typeof j === 'object' && (j.d || j); if (!d || typeof d !== 'object') return null; let them = 0, giu = 0; for (const [id, v] of Object.entries(d)) { if (!/^[\w\-.]{1,200}$/.test(id) || tai(id) || !v || typeof v !== 'object' || typeof v.t !== 'string') continue; if ((K.get(id) || {}).v) giu++; else { await dat1(id, v); them++; } } return them + giu ? { them, giu } : null; };
+  // Nhận tệp đã xuất, chuỗi NS1:... hoặc cả đường dẫn chuyển dữ liệu. Mục đã có trên máy thì giữ nguyên.
+  R.doc = async chu => { const m = /(?:^NS1:|[#&]nhap=)([\w-]+)/.exec(chu.trim()), j = JSON.parse(m ? await giaiNen(m[1]) : chu); if (!j || typeof j !== 'object') throw 0; const d = j.d || (j.l ? {} : j); return { d: Object.entries(d).filter(([id, v]) => /^[\w\-.]{1,200}$/.test(id) && !tai(id) && v && typeof v === 'object' && typeof v.t === 'string'), l: (Array.isArray(j.l) ? j.l : []).filter(e => e && typeof e.i === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.y) && (e.a == null || Number.isFinite(e.a) && e.z > e.a)), s: Object.values(j.s && typeof j.s === 'object' ? j.s : {}).filter(e => e && typeof e.id === 'string' && (e.huy || e.start && e.end && moc(e.end) >= moc(e.start) && (!e.recurrence || /^RRULE:FREQ=(DAILY|WEEKLY)/.test(e.recurrence[0])))) }; };
+  R.nhap = async o => {
+    let them = 0, giu = 0; for (const [id, v] of o.d) { if ((K.get(id) || {}).v) giu++; else { await dat1(id, v); them++; } }
+    let ev = 0; if (R.tai && o.l.length + o.s.length) { for (const e of [...o.l.map(tuGon), ...o.s]) if (!(SK[e.id] && (SK[e.id].sua || SK[e.id].huy))) { SK[e.id] = e; if (!e.huy) ev++; } catSK(); R.doiLich(); } return { them, giu, ev };
+  };
+  R.lich = () => SK;
+  R.trong = () => ![...K].some(([k, o]) => o.v && !tai(k) && k !== 'cd') && !Object.keys(SK).length;
+  R.gui = /[#&]nhap=[\w-]+/.test(location.hash) ? location.hash : ''; if (R.gui) history.replaceState(null, '', location.pathname + '#tong-quan');
   R.ra = xoa => { for (const k of Object.keys(localStorage)) if (/^ng-/.test(k) && (xoa || k !== 'ng-ban') || xoa && /^(nk:|ns-)/.test(k)) localStorage.removeItem(k); location.reload(); };
-  window.claude = { use: async n => ({ db, user: { id: async () => 'rieng' }, mcp: MA ? mcp : null })[n] || null };
+  window.claude = { use: async n => ({ db, user: { id: async () => 'rieng' }, mcp })[n] || null };
   return R;
 })();
 
@@ -117,6 +146,7 @@ const RIENG = (() => {
 // và thay đổi chưa gửi nằm trong db tại data/users/<id chủ trang>, mỗi mục một tài liệu, loại ở trường t.
 // t: op (thay đổi chờ gửi lên lịch) | luu (bản lưu sự kiện một tháng) | nhac | ghi | chi | muc (mục tiêu) | mon (điểm) | tap (phiên tập trung một ngày) | cd (cài đặt)
 // Sự kiện: i id, r id chuỗi lặp, n tên gốc, y ngày, a/z phút bắt đầu/kết thúc, q ngày kết thúc (cả ngày, không tính), l nơi, m mô tả, al phút nhắc, f rảnh
+const TAI = !!(RIENG && RIENG.tai); // web riêng chạy độc lập, không nối Google
 const CAL = 'Google Calendar', TZ = 'Asia/Ho_Chi_Minh';
 const DN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], DND = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const NHOM = { lop: 'Lớp học', hoc: 'Tự học', cn: 'Cá nhân', han: 'Hạn' };
@@ -269,7 +299,7 @@ const layThang = (m, ep) => {
       dangLay.delete(m);
       if (gui !== (S.soGui || 0)) return layThang(m, true);
       const v = [...x.values()], id = 'luu-' + m, cu = lay(id); thang.set(m, { luc: Date.now(), x: v }); S.gg = 'noi'; S.luc = Date.now(); henGui();
-      if (!cu || JSON.stringify(cu.x) !== JSON.stringify(v)) khiSan(() => ghi(id, { t: 'luu', m, luc: Date.now(), x: v }));
+      if (!TAI && (!cu || JSON.stringify(cu.x) !== JSON.stringify(v))) khiSan(() => ghi(id, { t: 'luu', m, luc: Date.now(), x: v }));
     } catch (e) { dangLay.delete(m); if (!thang.size || /approval|connected|reauth|policy|granted|chua_bat/.test(e && e.code)) S.gg = (e && e.code) || 'loi'; }
     doi();
   })();
@@ -300,13 +330,20 @@ const guiHang = async tay => {
     } catch (e) {
       const c = (e && e.code) || 'loi', tin = String((e && e.message) || '');
       if (DUNG.test(c)) { S.canPhep = c; break; }
-      if (o.k !== 'tao' && /not.?found|404|410|deleted/i.test(tin)) { ghi(id, null); bao('Việc này không còn trên Google Calendar.'); continue; }
+      if (o.k !== 'tao' && /not.?found|404|410|deleted/i.test(tin)) { ghi(id, null); bao('Việc này không còn trên ' + (TAI ? 'lịch.' : 'Google Calendar.')); continue; }
       if (c === 'tool_error') { ghi(id, { ...o, loi: 1 }); bao('Google Calendar chưa nhận một thay đổi. Xem ở mục Cài đặt.'); continue; }
       sau = 20000; break;
     }
   }
   S.dangGui = false; doi(); if (sau) henGui(sau); else if (!S.canPhep && ds('op').some(([, o]) => !o.loi)) henGui(600);
 };
+
+// ---------- Mang dữ liệu sang nơi khác ----------
+const chayLuong = async (o, L) => new Uint8Array(await new Response(new Blob([o]).stream().pipeThrough(L)).arrayBuffer());
+const nen = async s => { const b = await chayLuong(s, new CompressionStream('deflate-raw')); let c = ''; for (let i = 0; i < b.length; i += 8192) c += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(c).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const giaiNen = async s => new TextDecoder().decode(await chayLuong(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw')));
+const goiDL = () => { const m = new Map(tho); for (const [k, v] of phu) v === null ? m.delete(k) : m.set(k, v); return JSON.stringify({ ung_dung: 'nhip-song', v: 1, d: Object.fromEntries([...m].filter(([k]) => !/^(op|luu)-/.test(k))), ...(TAI ? { s: RIENG.lich() } : { l: [...tatCa().values()].map(e => Object.fromEntries(['i', 'r', 'n', 'y', 'a', 'z', 'q', 'l', 'm', 'al', 'f'].filter(k => e[k] != null && e[k] !== '').map(k => [k, e[k]]))) }) }); };
+const chepDL = async () => { let s = goiDL(); try { s = 'NS1:' + await nen(s); } catch (e) { } try { await navigator.clipboard.writeText(s); bao('Đã chép toàn bộ dữ liệu.'); } catch (e) { hop('Chép dữ liệu', [h('p', 'Giữ vào ô, chọn tất cả rồi chép.'), h('textarea', { rows: 6, readonly: true, value: s, id: 'dl-c' })], [nut('Xong', 'chinh', dongHop)]); $('#dl-c').select(); } };
 
 // ---------- Mục tiêu, giờ học, xếp lại ----------
 const khopMuc = ten => { const k = ' ' + kd(ten).replace(/[^a-z0-9]+/g, ' ') + ' '; let o = null, d = 0; for (const [id, m] of ds('muc')) for (const w of [...(m.kw || []), kd(m.n)]) if (w && w.length > d && k.includes(' ' + w + ' ')) { o = id; d = w.length; } return o; };
@@ -441,7 +478,7 @@ const chuongKeu = () => { if (!ac || ac.state !== 'running') return; [660, 880, 
 
 // ---------- Mảnh dùng chung ----------
 const MUC = [['tong-quan', 'Tổng quan', 'nha'], ['lich', 'Lịch', 'lich'], ['nhac-viec', 'Nhắc việc', 'chuong'], ['tap-trung', 'Tập trung', 'cay'], ['mon-hoc', 'Môn học', 'sach'], ['ghi-chu', 'Ghi chú', 'ghi'], ['chi-tieu', 'Chi tiêu', 'vi'], ['giao-dien', 'Cài đặt', 'mau']];
-const TRANGCU = '';
+const TRANGCU = '', WEB = '';
 const gioEv = e => e.a == null ? 'Cả ngày' : gio(e.a) + '–' + gio(e.z);
 const oTick = (bat, ten, f, k) => h('button.ok', { type: 'button', 'aria-pressed': String(!!bat), 'aria-label': (bat ? 'Bỏ dấu xong: ' : 'Đánh dấu xong: ') + ten, onclick: f, 'data-k': k }, ic('ok'));
 const dongViec = (e, y) => {
@@ -451,8 +488,8 @@ const dongViec = (e, y) => {
 const dongNhac = ([id, v], coNgay) => h('div.viec' + (v.x ? '.xong' : ''), h('div.g', coNgay ? dm(v.y) : v.g1 != null ? gio(v.g1) : 'Hạn'), h('i.cham.han'), h('button.t', { type: 'button', onclick: () => moNhac(id), 'data-k': 't' + id }, h('b', v.n), h('span', (coNgay ? hanChu(v) : 'Nhắc việc'))), oTick(v.x, v.n, () => xongNhac(id), 'x' + id));
 const hanChu = v => { const c = cach(nayY(), v.y), g = v.g1 != null ? ' lúc ' + gio(v.g1) : ''; return (c < 0 ? 'Quá hạn ' + -c + ' ngày' : c === 0 ? 'Hôm nay' : c === 1 ? 'Ngày mai' : 'Còn ' + c + ' ngày') + g; };
 const sgEv = L => L.map(e => [e.i, e.n, e.y, e.a, e.z, e.l, e.f]);
-const xongNhac = id => { const v = lay(id); if (!v) return; ghi(id, { ...v, x: v.x ? 0 : 1 }); if (v.g && !v.x) xoaEv(v.g); if (!v.x) bao('Xong: ' + v.n, 'Hoàn tác', () => { const { g, ...c } = v; ghi(id, { ...c, x: 0 }); if (g) baoGcal(id, c); }); };
-const baoGcal = (id, v) => { const a = v.g1 ?? 480, kt = v.g1 == null; taoEv({ n: v.n, y: v.y, a, z: a + 15, m: 'Nhóm: Nhắc việc' + (kt ? '' : '\nHạn ' + gio(v.g1)), al: kt ? 0 : 60 }, '', id); };
+const xongNhac = id => { const v = lay(id); if (!v) return; ghi(id, { ...v, x: v.x ? 0 : 1 }); if (v.g && !v.x && !TAI) xoaEv(v.g); if (!v.x) bao('Xong: ' + v.n, 'Hoàn tác', () => { const { g, ...c } = v; ghi(id, { ...c, x: 0 }); if (g) baoGcal(id, c); }); };
+const baoGcal = (id, v) => { if (TAI) return; const a = v.g1 ?? 480, kt = v.g1 == null; taoEv({ n: v.n, y: v.y, a, z: a + 15, m: 'Nhóm: Nhắc việc' + (kt ? '' : '\nHạn ' + gio(v.g1)), al: kt ? 0 : 60 }, '', id); };
 
 // ---------- Tổng quan ----------
 const veTong = () => {
@@ -544,7 +581,7 @@ const hop = (ten, than, chan, lf) => { $('#hopten').textContent = ten; $('#hopt'
 const moEv = i => {
   const e = tatCa().get(i); if (!e) return; const qua = daQua(e), n = nayY(), dong = f => () => { dongHop(); f(); }, D = DI(e);
   const moi = e.a != null && !e.cod ? xepLai([e])[0] : null;
-  hop(e.ten, [h('div.ct', h('p', h('b', ngayGan(e.y) + (e.a == null && e.q && cach(e.y, e.q) > 1 ? ' đến ' + dm(cong(e.q, -1)) : '') + ', ' + gioEv(e).toLowerCase())), e.l && h('p', e.l), D && e.a != null && h('p.phu', 'Ra khỏi nhà ' + gio(e.a - D[0]) + ' nếu đi từ nhà.'), h('p.phu', [NHOM[e.g], e.r && 'lặp lại', e.cho && 'đang chờ gửi lên Google Calendar', e.x && 'đã xong', e.b && 'đã bỏ'].filter(Boolean).join(', '))), e.m && h('p.ct', e.m.replace(/<[^>]+>/g, ' ').replace(/\n?Nhóm: (Lớp học|Tự học|Cá nhân)/, '').replace(/Làm xong: thêm ✅ vào đầu tên việc\./, '').trim()),
+  hop(e.ten, [h('div.ct', h('p', h('b', ngayGan(e.y) + (e.a == null && e.q && cach(e.y, e.q) > 1 ? ' đến ' + dm(cong(e.q, -1)) : '') + ', ' + gioEv(e).toLowerCase())), e.l && h('p', e.l), D && e.a != null && h('p.phu', 'Ra khỏi nhà ' + gio(e.a - D[0]) + ' nếu đi từ nhà.'), h('p.phu', [NHOM[e.g], e.r && 'lặp lại', e.cho && !TAI && 'đang chờ gửi lên Google Calendar', e.x && 'đã xong', e.b && 'đã bỏ'].filter(Boolean).join(', '))), e.m && h('p.ct', e.m.replace(/<[^>]+>/g, ' ').replace(/\n?Nhóm: (Lớp học|Tự học|Cá nhân)/, '').replace(/Làm xong: thêm ✅ vào đầu tên việc\./, '').trim()),
     e.a != null && !e.cod && !e.x ? h('div', h('h3', { style: 'margin-bottom:8px' }, 'Dời sang'), h('div.nuts', moi && moi.y ? nut(ngayGan(moi.y) + ' ' + gio(moi.a) + ', chỗ trống', '', dong(() => doiGio(i, moi.y, moi.a))) : null, !qua && nut('Trễ 1 giờ', '', dong(() => doiGio(i, e.y, e.a + 60))), nut('Ngày mai cùng giờ', '', dong(() => doiGio(i, cong(n, 1), e.a))), nut('Giờ khác', '', () => formEv(e)))) : null],
     [e.a != null && !e.nghi && nut(e.x ? 'Bỏ dấu xong' : 'Xong', 'chinh', dong(() => danhDau(i, 'x'))), e.g === 'hoc' && !e.x && nut('Tập trung', '', dong(() => tapEv(i))), !e.x && e.g === 'hoc' && nut(e.b ? 'Làm lại' : 'Không làm nữa', '', dong(() => danhDau(i, 'b'))), nut('Sửa', '', () => formEv(e)), nut('Xóa', 'hai', dong(() => xoaEv(i, 'Đã xóa ' + e.ten + (e.r ? ', chỉ buổi này' : ''))))]);
 };
@@ -556,7 +593,7 @@ const formEv = (e, d = {}) => {
   if (!AL.some(a => a[0] === v.al)) AL.push([v.al, 'Trước ' + khoang(v.al)]);
   const hien = () => { const t = $('#e-t').checked; $('#e-a').disabled = $('#e-z').disabled = t; $('#e-ch').hidden = $('#e-g').value !== 'hoc'; const k = lay1(), t0 = !t && k.y && trung(k.y, k.a, k.z <= k.a ? k.z + 1440 : k.z, e && e.i); $('#e-tr').textContent = t0 ? 'Trùng giờ với ' + t0.ten + ', ' + gioEv(t0) + '.' : ''; };
   hop(e ? 'Sửa việc' : 'Thêm việc', [o('Tên việc', { id: 'e-n', value: v.n, maxlength: 160, autocomplete: 'off', placeholder: 'Đại số tuyến tính: ma trận' }), h('div.ba', o('Ngày', { id: 'e-y', type: 'date', value: v.y, onchange: () => hien() }), o('Bắt đầu', { id: 'e-a', type: 'time', value: gioO(v.a) }), o('Kết thúc', { id: 'e-z', type: 'time', value: gioO(v.z), onchange: () => hien() })), h('p.hai', { id: 'e-tr', 'aria-live': 'polite' }), h('label.tich', h('input', { id: 'e-t', type: 'checkbox', checked: !!v.tl, onchange: hien }), 'Cả ngày'),
-    h('div.doi', o('Nhóm', 0, chon('e-g', [['hoc', 'Tự học'], ['lop', 'Lớp học'], ['cn', 'Cá nhân']], v.g)), o('Báo trên điện thoại', 0, chon('e-al', AL, v.al)), !e && o('Lặp lại', 0, chon('e-r', [['', 'Không'], ['FREQ=DAILY', 'Hằng ngày'], ['W', 'Hằng tuần']], v.rr && v.rr.startsWith('FREQ=W') ? 'W' : v.rr)), o('Nơi', { id: 'e-l', value: v.l, maxlength: 120, autocomplete: 'off' })), h('label.tich', { id: 'e-ch' }, h('input', { id: 'e-c', type: 'checkbox', checked: !!v.cl }), 'Cho Claude tự dời nếu chưa làm'), e && e.r ? h('p.phu', 'Việc này lặp lại. Thay đổi chỉ áp dụng cho buổi ' + dm(e.y) + '.') : null],
+    h('div.doi', o('Nhóm', 0, chon('e-g', [['hoc', 'Tự học'], ['lop', 'Lớp học'], ['cn', 'Cá nhân']], v.g)), Object.assign(o('Báo trên điện thoại', 0, chon('e-al', AL, v.al)), { hidden: TAI }), !e && o('Lặp lại', 0, chon('e-r', [['', 'Không'], ['FREQ=DAILY', 'Hằng ngày'], ['W', 'Hằng tuần']], v.rr && v.rr.startsWith('FREQ=W') ? 'W' : v.rr)), o('Nơi', { id: 'e-l', value: v.l, maxlength: 120, autocomplete: 'off' })), h('label.tich', { id: 'e-ch' }, h('input', { id: 'e-c', type: 'checkbox', checked: !!v.cl }), 'Cho ' + (TAI ? 'trang' : 'Claude') + ' tự dời nếu chưa làm'), e && e.r ? h('p.phu', 'Việc này lặp lại. Thay đổi chỉ áp dụng cho buổi ' + dm(e.y) + '.') : null],
     [nut('Lưu', 'chinh', () => {
       const k = lay1(); k.n = k.n.trim(); if (!k.n) { $('#e-n').focus(); return bao('Việc này chưa có tên.'); } if (!k.y) { $('#e-y').focus(); return bao('Chọn ngày cho việc này.'); }
       if (k.z <= k.a) k.z += 1440; const dau = e ? (/^[\s✅❌]+/u.exec(e.n) || [''])[0] : '', cl = k.g === 'hoc' && k.cl, m0 = (v.m || '').replace(/\n?Nhóm: (Lớp học|Tự học|Cá nhân)/, '').trim(), nh = cl ? '' : 'Nhóm: ' + NHOM[k.g];
@@ -571,8 +608,8 @@ const formEv = (e, d = {}) => {
 const moNhac = (id, d = {}) => {
   const v0 = id ? lay(id) : null, v = { n: '', y: nayY(), g1: null, gc: '', moc: 0, bg: v0 ? !!v0.g : !d.moc, ...(v0 || {}), ...d };
   const lay1 = () => ({ n: $('#n-n').value, y: $('#n-y').value, g1: phutO($('#n-g').value), gc: $('#n-c').value, moc: $('#n-m').checked ? 1 : 0, bg: $('#n-b').checked });
-  hop(id ? 'Sửa nhắc việc' : v.moc ? 'Thêm mốc' : 'Thêm nhắc', [o('Tên', { id: 'n-n', value: v.n, maxlength: 140, autocomplete: 'off' }), h('div.doi', o('Ngày', { id: 'n-y', type: 'date', value: v.y }), o('Giờ (không bắt buộc)', { id: 'n-g', type: 'time', value: v.g1 != null ? gioO(v.g1) : '' })), o('Ghi thêm', 0, h('textarea', { id: 'n-c', rows: 3, value: v.gc || '' })), h('label.tich', h('input', { id: 'n-m', type: 'checkbox', checked: !!v.moc }), 'Đếm ngày ở Tổng quan'), h('label.tich', h('input', { id: 'n-b', type: 'checkbox', checked: v.bg }), 'Báo trên điện thoại qua Google Calendar')],
-    [nut('Lưu', 'chinh', () => { const k = lay1(), { bg, ...c } = k; c.n = c.n.trim(); if (!c.n || !c.y) return bao('Cần có tên và ngày.'); const k1 = id || 'nhac-' + idMoi(), g = v0 && v0.g, khac = v0 && (v0.n !== c.n || v0.y !== c.y || v0.g1 !== c.g1); ghi(k1, { ...(v0 || {}), ...c, t: 'nhac', x: v0 ? v0.x || 0 : 0, ...(g && !bg ? { g: null } : {}) }); if (g && (!bg || khac)) xoaEv(g); if (bg && (!g || khac)) baoGcal(k1, c); dongHop(); bao('Đã lưu ' + c.n); }), id && nut('Xóa', 'hai', () => { dongHop(); ghi(id, null); if (v0.g) xoaEv(v0.g); bao('Đã xóa ' + v0.n, 'Hoàn tác', () => { const { g, ...c } = v0; ghi(id, c); if (g) baoGcal(id, c); }); }), nut('Thôi', '', dongHop)], () => ['nhac', id || null, lay1()]);
+  hop(id ? 'Sửa nhắc việc' : v.moc ? 'Thêm mốc' : 'Thêm nhắc', [o('Tên', { id: 'n-n', value: v.n, maxlength: 140, autocomplete: 'off' }), h('div.doi', o('Ngày', { id: 'n-y', type: 'date', value: v.y }), o('Giờ (không bắt buộc)', { id: 'n-g', type: 'time', value: v.g1 != null ? gioO(v.g1) : '' })), o('Ghi thêm', 0, h('textarea', { id: 'n-c', rows: 3, value: v.gc || '' })), h('label.tich', h('input', { id: 'n-m', type: 'checkbox', checked: !!v.moc }), 'Đếm ngày ở Tổng quan'), h('label.tich', { hidden: TAI }, h('input', { id: 'n-b', type: 'checkbox', checked: v.bg }), 'Báo trên điện thoại qua Google Calendar')],
+    [nut('Lưu', 'chinh', () => { const k = lay1(), { bg, ...c } = k; c.n = c.n.trim(); if (!c.n || !c.y) return bao('Cần có tên và ngày.'); const k1 = id || 'nhac-' + idMoi(), g = v0 && v0.g, khac = v0 && (v0.n !== c.n || v0.y !== c.y || v0.g1 !== c.g1); ghi(k1, { ...(v0 || {}), ...c, t: 'nhac', x: v0 ? v0.x || 0 : 0, ...(g && !bg ? { g: null } : {}) }); if (g && (!bg || khac) && !TAI) xoaEv(g); if (bg && (!g || khac)) baoGcal(k1, c); dongHop(); bao('Đã lưu ' + c.n); }), id && nut('Xóa', 'hai', () => { dongHop(); ghi(id, null); if (v0.g && !TAI) xoaEv(v0.g); bao('Đã xóa ' + v0.n, 'Hoàn tác', () => { const { g, ...c } = v0; ghi(id, c); if (g) baoGcal(id, c); }); }), nut('Thôi', '', dongHop)], () => ['nhac', id || null, lay1()]);
 };
 
 // ---------- Nhắc việc ----------
@@ -656,13 +693,29 @@ const luuChi = (so1, l, n, y) => { const id = 'chi-' + idMoi(); ghi(id, { t: 'ch
 // ---------- Cài đặt ----------
 const GG = { cho: 'Đang nối', noi: 'Đã nối', server_not_connected: 'Chưa nối', approval_required: 'Chưa được cho phép', needs_reauth: RIENG ? 'Chưa đăng nhập' : 'Cần đăng nhập lại', not_granted: 'Chưa được cho phép', chua_bat: 'Chưa bật Google Calendar API', khong: RIENG ? 'Chưa có mã ứng dụng Google' : 'Không dùng được ở đây' };
 const xuatTep = async () => {
-  const ten = 'nhip-song-' + nayY() + '.json', f = new File([RIENG.xuat()], ten, { type: 'application/json' });
+  const ten = 'nhip-song-' + nayY() + '.json', f = new File([goiDL()], ten, { type: 'application/json' });
   if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { } return; }
   const u = URL.createObjectURL(f), a = h('a', { href: u, download: ten }); a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); bao('Đã tạo tệp ' + ten);
 };
-const nhapTep = () => { const i = h('input', { type: 'file', accept: '.json,application/json', onchange: async () => { const f = i.files[0]; if (!f) return; const k = await RIENG.nhap(await f.text()).catch(() => 0); bao(k ? 'Đã thêm ' + k.them + ' mục' + (k.giu ? ', giữ nguyên ' + k.giu + ' mục đã có' : '') + '.' : k === 0 ? 'Máy hết chỗ lưu, chưa nhập hết.' : 'Tệp này không phải dữ liệu của Nhịp sống.'); } }); i.click(); };
+const nhanDL = async (chu, hoi) => {
+  let d; try { d = await RIENG.doc(chu); } catch (e) { } if (!d || !(d.d.length + d.l.length + d.s.length)) { bao('Đây không phải dữ liệu của Nhịp sống.'); return false; }
+  const lam = async () => { dongHop(); try { const k = await RIENG.nhap(d); await layCan(true); ve(); bao('Đã nhận ' + [k.ev && k.ev + ' sự kiện', k.them + ' mục khác'].filter(Boolean).join(' và ') + (k.giu ? ', giữ nguyên ' + k.giu + ' mục đã có' : '') + '.'); } catch (e) { bao('Máy hết chỗ lưu, chưa nhận hết.'); } };
+  if (hoi && !RIENG.trong()) hop('Nhận dữ liệu', h('p', 'Có ' + (d.l.length + d.s.length) + ' sự kiện và ' + d.d.length + ' mục khác. Mục bạn đã có hoặc đã sửa ở đây sẽ giữ nguyên.'), [nut('Nhận', 'chinh', lam), nut('Thôi', '', dongHop)]); else await lam(); return true;
+};
+const nhapTep = () => { const i = h('input', { type: 'file', accept: '.json,application/json,text/plain', onchange: async () => { if (i.files[0]) nhanDL(await i.files[0].text()); } }); i.click(); };
+const danTay = async () => {
+  try { const s = await navigator.clipboard.readText(); if (s.trim() && await nhanDL(s)) return; if (s.trim()) return; } catch (e) { }
+  hop('Dán dữ liệu', [h('label.an', { for: 'dl-d' }, 'Dữ liệu'), h('textarea', { id: 'dl-d', rows: 6, placeholder: 'Dán vào đây' })], [nut('Nhận', 'chinh', () => nhanDL($('#dl-d').value)), nut('Thôi', '', dongHop)]); $('#dl-d').focus();
+};
+const theMay = () => h('div.the', h('h2', 'Dữ liệu'), h('p.ct', { style: 'margin:8px 0 12px' }, 'Lịch, điểm, ghi chú và chi tiêu lưu ngay trên máy này, không gửi đi đâu. Thỉnh thoảng hãy xuất một tệp để cất. Muốn mang sang máy khác hoặc sang biểu tượng ngoài màn hình chính: chép ở đây, dán ở bên kia.'), S.loiGhi && h('p', S.loiGhi), h('div.nuts', nut('Chép dữ liệu', 'chinh', chepDL, { 'data-k': 'cd' }), nut('Dán dữ liệu', '', danTay, { 'data-k': 'dd' }), nut('Xuất tệp', '', xuatTep, { 'data-k': 'xt' }), nut('Nhập tệp', '', nhapTep, { 'data-k': 'nt' })), doiCho(ds('op')));
 const hoiRa = () => hop('Đăng xuất', h('p', (RIENG.cho() ? 'Còn ' + RIENG.cho() + ' thay đổi chưa lên Google Drive. Xóa khỏi máy này sẽ mất các thay đổi đó. ' : 'Dữ liệu đã có trên Google Drive của bạn. ') + 'Trên máy dùng chung, hãy xóa khỏi máy.'), [nut('Chỉ đăng xuất', 'chinh', () => RIENG.ra()), nut('Đăng xuất và xóa khỏi máy này', '', () => RIENG.ra(1))]);
-const theGoogle = () => h('div.the', h('h2', 'Google'), h('div.ct', { style: 'margin-top:8px' }, h('p', 'Lịch: ' + (GG[S.gg] || 'Đang lỗi, thử lại sau') + (S.luc ? ', cập nhật ' + vn(S.luc).slice(11, 16) : '')), h('p', 'Dữ liệu khác: lưu trên máy này' + (RIENG.luc ? ', đồng bộ Google Drive lần cuối ' + vn(RIENG.luc).slice(11, 16) + ' ngày ' + dm(vn(RIENG.luc).slice(0, 10)) : ', chưa đồng bộ Google Drive') + (RIENG.cho() ? '. Còn ' + RIENG.cho() + ' thay đổi chưa lên Drive.' : '')), (RIENG.loiKho || S.loiGhi) && h('p', RIENG.loiKho || S.loiGhi)), h('div.nuts', { style: 'margin-top:12px' }, RIENG.ma && (RIENG.con() ? nut('Đồng bộ ngay', 'chinh', async () => { const k = await RIENG.dongBo(); await noiLai(); if (!k) bao(RIENG.loiKho || 'Chưa đồng bộ được.'); }, { 'data-k': 'db' }) : nut('Đăng nhập Google', 'chinh', () => RIENG.vao(), { 'data-k': 'dn' })), nut('Xuất dữ liệu', '', xuatTep, { 'data-k': 'xt' }), nut('Nhập dữ liệu', '', nhapTep, { 'data-k': 'nt' }), RIENG.con() && nut('Đăng xuất', '', hoiRa, { 'data-k': 'dx' })), doiCho(ds('op')));
+// Bản trong Claude: gói dữ liệu vào phần sau dấu # của đường dẫn. Phần đó không gửi lên máy chủ nào, web riêng đọc xong là xóa.
+let LK = ''; const theWeb = () => {
+  const a = h('a.nutlk', { href: WEB, target: '_blank', rel: 'noopener' }, 'Mở web riêng kèm dữ liệu'); if (LK) a.href = LK;
+  nen(goiDL()).then(s => { a.href = LK = WEB + '#nhap=' + s; }, () => { });
+  return h('div.the', h('h2', 'Web riêng'), h('p.ct', { style: 'margin:6px 0 12px' }, 'Bản chạy ngoài Claude, giữ dữ liệu ngay trên máy. Hai bản không tự đồng bộ với nhau, và chỉ bản này nối với Google Calendar.'), h('div.nuts', a));
+};
+const theGoogle = () => h('div.the', h('h2', 'Google'), h('div.ct', { style: 'margin-top:8px' }, h('p', 'Lịch: ' + (GG[S.gg] || 'Đang lỗi, thử lại sau') + (S.luc ? ', cập nhật ' + vn(S.luc).slice(11, 16) : '')), h('p', 'Dữ liệu khác: lưu trên máy này' + (RIENG.luc ? ', đồng bộ Google Drive lần cuối ' + vn(RIENG.luc).slice(11, 16) + ' ngày ' + dm(vn(RIENG.luc).slice(0, 10)) : ', chưa đồng bộ Google Drive') + (RIENG.cho() ? '. Còn ' + RIENG.cho() + ' thay đổi chưa lên Drive.' : '')), (RIENG.loiKho || S.loiGhi) && h('p', RIENG.loiKho || S.loiGhi)), h('div.nuts', { style: 'margin-top:12px' }, RIENG.ma && (RIENG.con() ? nut('Đồng bộ ngay', 'chinh', async () => { const k = await RIENG.dongBo(); await noiLai(); if (!k) bao(RIENG.loiKho || 'Chưa đồng bộ được.'); }, { 'data-k': 'db' }) : nut('Đăng nhập Google', 'chinh', () => RIENG.vao(), { 'data-k': 'dn' })), nut('Xuất tệp', '', xuatTep, { 'data-k': 'xt' }), nut('Nhập tệp', '', nhapTep, { 'data-k': 'nt' }), nut('Dán dữ liệu', '', danTay, { 'data-k': 'dd' }), RIENG.con() && nut('Đăng xuất', '', hoiRa, { 'data-k': 'dx' })), doiCho(ds('op')));
 const doiCho = O => O.length ? h('div', { style: 'margin-top:14px' }, h('h3', O.length + ' thay đổi chưa lên Google Calendar'), O.map(([id, v]) => h('div.chid', { style: 'grid-template-columns:minmax(0,1fr) auto' }, h('div', { tao: 'Thêm', xoa: 'Xóa', sua: 'Sửa' }[v.k] + ' ' + ((v.d && v.d.n || (tatCa().get(v.e) || {}).n || 'một việc').replace(/\[Claude\] /, '')), h('span', v.loi ? 'Google chưa nhận' : 'Đang chờ')), nut('Bỏ', 'nho tran', () => ghi(id, null)))), nut('Gửi lại', 'chinh nho', () => { for (const [id, v] of O) if (v.loi) { const { loi, ...c } = v; ghi(id, c); } setTimeout(() => guiHang(true), 50); }, { 'data-k': 'gl' })) : null;
 const veGiaoDien = () => {
   const c = cd(), O = ds('op');
@@ -670,9 +723,9 @@ const veGiaoDien = () => {
     h('div.the', h('h2', 'Màu nhấn'), h('div.mautron', MAU.map(([k, t, m]) => nut([h('i', { style: 'background:' + m }), t], '', () => datCd({ mau: k }), { 'aria-pressed': String(c.mau === k), 'data-k': k }))), h('label', { style: 'margin-top:18px' }, 'Độ đục của kính', h('input', { type: 'range', min: 55, max: 100, value: c.kinh, id: 'g-k', 'data-k': 'gk', oninput: v => datKinh(+v.target.value), onchange: v => datCd({ kinh: +v.target.value }) }))),
     h('div.the', h('h2', 'Cảnh nền'), h('div.canhs', CANH.map(([k, t]) => { const b = nut('', '', () => datCd({ canh: k }), { 'aria-pressed': String(c.canh === k), 'data-k': k, 'aria-label': t }); b.append(svg(canhMau(k)), h('span', t)); return b; }))),
     h('div.the', h('h2', 'Giờ tự học'), h('p.phu', { style: 'margin:4px 0 12px' }, 'Dùng khi trang tìm chỗ trống để xếp lại việc.'), h('div.doi', o('Từ', { type: 'time', id: 'g-s', value: gioO(c.ds), onchange: v => { const p = phutO(v.target.value); if (p != null) datCd({ ds: p }); } }), o('Đến', { type: 'time', id: 'g-e', value: gioO(c.de), onchange: v => { const p = phutO(v.target.value); if (p != null) datCd({ de: p }); } }), o('Tối đa mỗi ngày (giờ)', { id: 'g-m', inputmode: 'decimal', value: so(c.mx / 60), onchange: v => { const s = soVao(v.target.value); if (s > 0 && s <= 16) datCd({ mx: Math.round(s * 60) }); else bao('Nhập số giờ từ 0,5 tới 16.'); } }))),
-    RIENG ? theGoogle() : h('div.the', h('h2', 'Kết nối'), h('div.ct', { style: 'margin-top:8px' }, h('p', 'Google Calendar: ' + (GG[S.gg] || 'Đang lỗi, thử lại sau') + (S.luc ? ', cập nhật ' + vn(S.luc).slice(11, 16) : '')), h('p', 'Ghi chú, nhắc việc, điểm: ' + (S.san ? 'đang lưu trong Claude' : 'chưa nối được chỗ lưu')), S.loiGhi && h('p', S.loiGhi)), h('div.nuts', { style: 'margin-top:12px' }, nut('Lấy lịch mới', '', noiLai, { 'data-k': 'll' }), nut('Chép toàn bộ dữ liệu', '', () => navigator.clipboard.writeText(JSON.stringify(Object.fromEntries([...tho].filter(([, v]) => v.t !== 'luu')), null, 1)).then(() => bao('Đã chép. Dán vào nơi bạn muốn cất.'), () => bao('Máy không cho chép.')), { 'data-k': 'cp' })),
+    TAI ? theMay() : RIENG ? theGoogle() : h('div.the', h('h2', 'Kết nối'), h('div.ct', { style: 'margin-top:8px' }, h('p', 'Google Calendar: ' + (GG[S.gg] || 'Đang lỗi, thử lại sau') + (S.luc ? ', cập nhật ' + vn(S.luc).slice(11, 16) : '')), h('p', 'Ghi chú, nhắc việc, điểm: ' + (S.san ? 'đang lưu trong Claude' : 'chưa nối được chỗ lưu')), S.loiGhi && h('p', S.loiGhi)), h('div.nuts', { style: 'margin-top:12px' }, nut('Lấy lịch mới', '', noiLai, { 'data-k': 'll' }), nut('Chép toàn bộ dữ liệu', '', chepDL, { 'data-k': 'cp' })),
       doiCho(O)),
-    TRANGCU && h('div.the', h('h2', 'Mail trường'), h('p', { style: 'margin:6px 0 10px' }, 'Tài liệu của thầy và thông báo của trường vẫn ở trang Hộp thư trường.'), h('a', { href: TRANGCU, target: '_blank', rel: 'noopener' }, 'Mở Hộp thư trường'))]);
+    !RIENG && theWeb(), TRANGCU && h('div.the', h('h2', 'Mail trường'), h('p', { style: 'margin:6px 0 10px' }, 'Tài liệu của thầy và thông báo của trường vẫn ở trang Hộp thư trường.'), h('a', { href: TRANGCU, target: '_blank', rel: 'noopener' }, 'Mở Hộp thư trường'))]);
 };
 const canhMau = k => { const s = veRung(400, 210, 41); const M = { suong: '--t1:#f7f6f1;--t2:#d5e2d9;--d1:#c3d5ca;--d2:#a3bfb0;--d3:#7fa392;--c1:#5f8a76;--c2:#47705e;--c3:#2f5a49;--c4:#1f4437;--mt:#fffdf3', hoanghon: '--t1:#fff3e6;--t2:#f6c9a8;--d1:#eab394;--d2:#c98f7c;--d3:#8f6a64;--c1:#6d5c58;--c2:#54484a;--c3:#3d3f3b;--c4:#2a2f2c;--mt:#ffe9c4', dem: '--t1:#0a1020;--t2:#1d2f48;--d1:#22364f;--d2:#1b2c42;--d3:#142236;--c1:#1c3a3c;--c2:#132b2d;--c3:#173533;--c4:#0c2020;--mt:#f3f0dc' }; return k === 'tron' ? '<svg viewBox="0 0 400 210"><rect width="400" height="210" fill="var(--lom)"/></svg>' : s.replace('<svg ', '<svg style="' + M[k] + '" '); };
 
@@ -702,17 +755,17 @@ const moNhanh = s => {
 
 // ---------- Chuyển mục và vẽ ----------
 const VE = { 'tong-quan': veTong, lich: veLich, 'nhac-viec': veNhac, 'tap-trung': () => veTap(), 'mon-hoc': veMon, 'ghi-chu': veGhi, 'chi-tieu': veChi, 'giao-dien': veGiaoDien };
-const di = v => { v = VE[v] ? v : 'tong-quan'; if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } } const doiMuc = S.v !== v; S.v = v; if (doiMuc) scrollTo(0, 0); layCan(); ve(); };
+const di = v => { v = VE[v] ? v : 'tong-quan'; if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } } const doiMuc = S.v !== v; S.v = v; if (doiMuc && v === 'giao-dien') $('#gd')._sg = ''; if (doiMuc) scrollTo(0, 0); layCan(); ve(); };
 const noiLai = async () => {
   if (RIENG && RIENG.ma && !RIENG.con()) return RIENG.vao();
   if (!mcp && window.claude && claude.use) mcp = await claude.use('mcp').catch(() => null);
-  if (!mcp) { S.gg = 'khong'; ve(); return bao(RIENG ? 'Trang chưa có mã ứng dụng Google nên chưa đăng nhập được.' : 'Trang chưa dùng được Google Calendar ở đây. Mở trang trong ứng dụng Claude rồi thử lại.'); }
+  if (!mcp) { S.gg = 'khong'; ve(); return bao('Trang chưa dùng được Google Calendar ở đây. Mở trang trong ứng dụng Claude rồi thử lại.'); }
   bao('Đang lấy lịch'); await layCan(true); if (S.gg === 'noi') { bao('Lịch đã mới nhất.'); guiHang(true); } else bao('Chưa lấy được lịch. ' + (GG[S.gg] || 'Thử lại sau') + '.');
 };
 const veBang = () => {
   const O = ds('op').filter(([, o]) => !(o.cho > Date.now())), L = ds('luu'), hong = S.gg !== 'cho' && S.gg !== 'noi', B = $('#bang');
   const vao = RIENG && RIENG.ma && !RIENG.con(), xem = L.length ? 'Đang xem bản lưu ' + (m => m.slice(11, 16) + ' ngày ' + dm(m.slice(0, 10)))(vn(Math.max(...L.map(l => l[1].luc)))) + '. ' : '';
-  const cau = RIENG && !RIENG.ma ? ['Trang chưa nối Google: thiếu mã ứng dụng. Dữ liệu đang lưu trên máy này.'] : RIENG && RIENG.loi ? [RIENG.loi, 'Đăng nhập Google', () => RIENG.vao()]
+  const cau = TAI ? (S.khongLuu ? [S.khongLuu] : S.san && RIENG.trong() && !O.length ? ['Trang đang trống. Có dữ liệu ở máy khác hoặc trong Claude thì chép ở đó, dán vào đây.', 'Dán dữ liệu', danTay] : null) : RIENG && RIENG.loi ? [RIENG.loi, 'Đăng nhập Google', () => RIENG.vao()]
     : vao && (hong || O.length) ? [xem + (O.length ? O.length + ' thay đổi chờ lên Google Calendar. ' : '') + 'Đăng nhập Google để thấy lịch mới nhất và đồng bộ các máy.', 'Đăng nhập Google', () => RIENG.vao()]
     : S.canPhep && O.length ? [O.length + ' thay đổi chưa lên Google Calendar vì chưa được cho phép.', 'Gửi lên lịch', () => guiHang(true)] : hong ? [xem ? xem + 'Nối Google Calendar để thấy lịch mới nhất.' : 'Nối Google Calendar để thấy lịch của bạn.', 'Nối Google Calendar', noiLai] : S.khongLuu ? [S.khongLuu, 'Thử lại', () => { S.khongLuu = ''; noiKho(); ve(); }] : null;
   B.hidden = !cau; if (cau) dat(B, cau.slice(0, 2), () => [h('span', cau[0]), cau[1] && nut(cau[1], 'chinh nho', cau[2])]);
@@ -767,7 +820,8 @@ const batDau = d => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { ve(); layCan(); } });
   let hr = 0; addEventListener('resize', () => { clearTimeout(hr); hr = setTimeout(ve, 120); });
   if (!window.claude || !claude.use) { S.gg = 'khong'; S.khongLuu = 'Mở trang trong Claude để lưu dữ liệu.'; return ve(); }
-  if (RIENG) { RIENG.khiDoi = ve; RIENG.ranh = () => !HOP.open && !TAP && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ''); RIENG.batDau(); }
+  if (TAI) { $('#nv-b').checked = false; $('#nv-b').closest('label').hidden = true; }
+  if (RIENG) { RIENG.doiLich = () => { thang.clear(); EV = null; layCan(true); }; RIENG.khiDoi = ve; if (RIENG.gui) { const g = RIENG.gui; RIENG.gui = ''; khiSan(() => setTimeout(() => nhanDL(g, 1), 50)); } RIENG.ranh = () => !HOP.open && !TAP && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ''); RIENG.batDau(); }
   noiKho(); claude.use('mcp').catch(() => null).then(m => { mcp = m; if (!m) { S.gg = 'khong'; return ve(); } layCan(); });
 };
 const hot = window.claude && claude.hot;
