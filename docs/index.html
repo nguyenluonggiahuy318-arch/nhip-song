@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Nhịp sống</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://www.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="description" content="Lịch, việc cần làm, tập trung, điểm và chi tiêu trong một trang.">
+<meta name="theme-color" content="#e9eeea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1613" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nhịp sống">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="hinh-192.png">
+<link rel="apple-touch-icon" href="hinh-180.png">
+<link rel="stylesheet" href="kieu.css?v=8b408a064d">
+</head>
+<body>
+<div id="canh" aria-hidden="true"></div>
+<div id="app">
+  <aside id="ben">
+    <a class="ten" href="#tong-quan" data-v="tong-quan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 6.6 9h2.2L4.6 14.6h3L3.4 20H11v2.4h2V20h7.6l-4.2-5.4h3L15.200 9h2.2z" fill="currentColor"/></svg><b>Nhịp sống</b></a>
+    <nav id="muc" aria-label="Các mục"></nav>
+    <form id="fnhanh" class="nhanh">
+      <label for="ng">Ghi nhanh</label>
+      <textarea id="ng" rows="3" placeholder="Ví dụ: thi hóa 28/12 7h, cà phê 25k"></textarea>
+      <div id="ngx" class="xemtruoc" aria-live="polite"></div>
+      <button class="chinh nho" id="nglu">Lưu</button>
+    </form>
+  </aside>
+  <main id="chinh">
+    <div id="bang" hidden></div>
+    <section class="v" id="v-tong-quan" hidden>
+      <div id="hero" class="hero"></div>
+      <div class="haicot">
+        <div class="the" id="homnay"></div>
+        <div class="cot">
+          <div class="the" id="lo" hidden></div>
+          <div class="the" id="hansap"></div>
+          <div class="the" id="tuanmuc"></div>
+          <div class="the" id="demngay"></div>
+        </div>
+      </div>
+    </section>
+    <section class="v lich" id="v-lich" hidden>
+      <h1 class="an">Lịch</h1>
+      <div class="the bangviec" id="bangviec">
+        <div class="nenrung" id="rung2" aria-hidden="true"></div>
+        <div class="tab" role="group" aria-label="Loại danh sách"><button type="button" id="tb-viec" data-tb="viec">Việc cần làm</button><button type="button" id="tb-lop" data-tb="lop">Lịch cố định</button></div>
+        <label class="an" for="tim">Tìm trong lịch</label>
+        <input id="tim" type="search" placeholder="Tìm việc, môn, phòng" autocomplete="off">
+        <div id="dsviec" class="dsviec"></div>
+      </div>
+      <div class="the lichto">
+        <div class="dau">
+          <h2 id="tenlich"></h2>
+          <div class="loc cuon" id="locs" role="group" aria-label="Lọc theo nhóm"></div>
+          <div class="dieu">
+            <div class="tab nho" id="kieus" role="group" aria-label="Kiểu xem"></div>
+            <span class="mui"><button type="button" id="truoc" class="tron" aria-label="Trước"></button><button type="button" id="veday">Hôm nay</button><button type="button" id="sau" class="tron" aria-label="Sau"></button></span>
+            <button type="button" id="themlich" class="chinh nho">Thêm</button>
+          </div>
+        </div>
+        <div id="luoi"></div>
+      </div>
+      <div class="the" id="duoiluoi"></div>
+    </section>
+    <section class="v" id="v-nhac-viec" hidden>
+      <div class="tieude"><h1>Nhắc việc</h1><p>Hạn nộp, việc phải nhớ và các mốc cần đếm ngày.</p></div>
+      <form class="the hang" id="fnhac">
+        <label class="rong">Việc cần nhớ<input id="nv-n" required maxlength="140" placeholder="Nộp báo cáo thí nghiệm" autocomplete="off"></label>
+        <label>Ngày<input id="nv-y" type="date" required></label>
+        <label>Giờ<input id="nv-g" type="time"></label>
+        <label class="tich"><input id="nv-b" type="checkbox" checked><span>Báo trên điện thoại qua Google Calendar</span></label>
+        <button class="chinh">Thêm nhắc</button>
+      </form>
+      <div id="dsnhac"></div>
+    </section>
+    <section class="v" id="v-tap-trung" hidden>
+      <h1 class="an">Tập trung</h1>
+      <div class="haicot tap">
+        <div class="the dongho" id="dongho">
+          <div class="nenrung" id="rung3" aria-hidden="true"></div>
+          <div id="cay" class="cay" aria-hidden="true"></div>
+          <p id="tpha"></p>
+          <div id="tgio" class="tgio" role="timer">25:00</div>
+          <div class="tab nho" id="tchon" role="group" aria-label="Độ dài phiên"></div>
+          <label class="chonmuc">Đang học<select id="tmuc"></select></label>
+          <div class="nuts" id="tnut"></div>
+        </div>
+        <div class="cot">
+          <div class="the"><h2>Âm thanh nền</h2><div id="am"></div><p class="phu">Trên iPhone, gạt tắt chế độ im lặng để nghe tiếng. Khóa màn hình thì tiếng có thể ngừng, đồng hồ vẫn tính đúng giờ.</p></div>
+          <div class="the" id="rungtuan"></div>
+        </div>
+      </div>
+    </section>
+    <section class="v" id="v-mon-hoc" hidden>
+      <div class="tieude"><h1>Môn học</h1><div class="tab" id="tabmon" role="group" aria-label="Phần"></div></div>
+      <div id="mon"></div>
+    </section>
+    <section class="v" id="v-ghi-chu" hidden>
+      <div class="tieude"><h1>Ghi chú</h1><button type="button" class="chinh" id="themghi">Ghi chú mới</button></div>
+      <label class="an" for="timghi">Tìm ghi chú</label><input id="timghi" type="search" placeholder="Tìm trong ghi chú" autocomplete="off">
+      <div id="dsghi" class="luoighi"></div>
+    </section>
+    <section class="v" id="v-chi-tieu" hidden>
+      <div class="tieude"><h1>Chi tiêu</h1><span class="mui"><button type="button" id="ctruoc" class="tron" aria-label="Tháng trước"></button><b id="cthang"></b><button type="button" id="csau" class="tron" aria-label="Tháng sau"></button></span></div>
+      <form class="the hang" id="fchi">
+        <label>Số tiền<input id="ct-s" inputmode="text" required placeholder="25k" autocomplete="off"></label>
+        <label>Nhóm<select id="ct-l"></select></label>
+        <label class="rong">Nội dung<input id="ct-n" maxlength="100" placeholder="Cơm trưa" autocomplete="off"></label>
+        <label>Ngày<input id="ct-y" type="date"></label>
+        <button class="chinh">Lưu</button>
+      </form>
+      <div class="haicot"><div class="the" id="ctong"></div><div class="the" id="cds"></div></div>
+    </section>
+    <section class="v" id="v-giao-dien" hidden>
+      <div class="tieude"><h1>Cài đặt</h1></div>
+      <div id="gd"></div>
+    </section>
+  </main>
+</div>
+<nav id="duoi" aria-label="Mục chính"></nav>
+<dialog id="hop" aria-labelledby="hopten"><form method="dialog" id="hopf"><header><h2 id="hopten"></h2><button type="button" id="hopx" class="tron" aria-label="Đóng"></button></header><div id="hopt"></div><footer id="hopc"></footer></form></dialog>
+<div id="bao" role="status" hidden><span></span><button type="button"></button></div>
+<script src="cau-hinh.js"></script>
+<script src="trang.js?v=387535ea8a"></script>
+</body>
+</html>
