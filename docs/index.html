@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="hinh-192.png">
 <link rel="apple-touch-icon" href="hinh-180.png">
-<link rel="stylesheet" href="kieu.css?v=9f618f72ca">
+<link rel="stylesheet" href="kieu.css?v=9520e09dd4">
 </head>
 <body>
 <div id="canh" aria-hidden="true"></div>
@@ -38,6 +38,7 @@
       <div class="haicot">
         <div class="the" id="homnay"></div>
         <div class="cot">
+          <div class="the" id="nenxem" hidden></div>
           <div class="the" id="lo" hidden></div>
           <div class="the" id="hansap"></div>
           <div class="the" id="tuanmuc"></div>
@@ -61,6 +62,7 @@
           <div class="dieu">
             <div class="tab nho" id="kieus" role="group" aria-label="Kiểu xem"></div>
             <span class="mui"><button type="button" id="truoc" class="tron" aria-label="Trước"></button><button type="button" id="veday">Hôm nay</button><button type="button" id="sau" class="tron" aria-label="Sau"></button></span>
+            <button type="button" id="nhoxep" class="nho" hidden><span>Nhờ Claude xếp</span></button>
             <button type="button" id="themlich" class="chinh nho">Thêm</button>
           </div>
         </div>
@@ -101,6 +103,30 @@
       <div class="tieude"><h1>Môn học</h1><div class="tab" id="tabmon" role="group" aria-label="Phần"></div></div>
       <div id="mon"></div>
     </section>
+    <section class="v" id="v-the-on" hidden>
+      <div class="tieude"><h1>Thẻ ôn</h1></div>
+      <div id="on"></div>
+    </section>
+    <section class="v" id="v-cap-nhat" hidden>
+      <div class="tieude"><h1>Nhập thông tin</h1><p id="capmo"></p></div>
+      <div class="the" id="nguon"></div>
+      <div class="haicot">
+        <div class="cot" id="cotgy"><div id="goiy"></div></div>
+        <div class="cot">
+          <form class="the" id="fnhap">
+            <h2>Đưa thông tin lên</h2>
+            <p class="phu" id="nl-h"></p>
+            <label class="an" for="nl-c">Nội dung</label>
+            <textarea id="nl-c" rows="5" placeholder="Dán thông báo, lịch học, bảng điểm, danh sách từ"></textarea>
+            <div id="nl-t" class="teps"></div>
+            <div class="nuts"><button type="button" id="nl-chon">Chọn tệp</button><button class="chinh" id="nl-doc">Đọc và tách</button></div>
+            <input type="file" id="nl-f" multiple hidden accept="image/*,.pdf,.docx,.xlsx,.txt,.csv,.tsv,.md">
+            <p id="nl-p" class="phu" aria-live="polite"></p>
+          </form>
+          <div class="the" id="tailieu"></div>
+        </div>
+      </div>
+    </section>
     <section class="v" id="v-ghi-chu" hidden>
       <div class="tieude"><h1>Ghi chú</h1><button type="button" class="chinh" id="themghi">Ghi chú mới</button></div>
       <label class="an" for="timghi">Tìm ghi chú</label><input id="timghi" type="search" placeholder="Tìm trong ghi chú" autocomplete="off">
@@ -127,6 +153,6 @@
 <dialog id="hop" aria-labelledby="hopten"><form method="dialog" id="hopf"><header><h2 id="hopten"></h2><button type="button" id="hopx" class="tron" aria-label="Đóng"></button></header><div id="hopt"></div><footer id="hopc"></footer></form></dialog>
 <div id="bao" role="status" hidden><span></span><button type="button"></button></div>
 <script src="cau-hinh.js"></script>
-<script src="trang.js?v=1600ce82d4"></script>
+<script src="trang.js?v=d9d2ac5ae3"></script>
 </body>
 </html>

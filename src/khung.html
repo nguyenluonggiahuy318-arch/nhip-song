@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nhịp sống</title>
-<meta name="claude:search" content="Trang quản lý cuộc sống cá nhân: lịch tháng, tuần, ngày nối với Google Calendar, danh sách việc, nhắc hạn, đồng hồ tập trung trồng cây kèm tiếng ồn trắng, mục tiêu học, tính GPA, ghi chú và chi tiêu. Người dùng thêm, dời, đánh dấu xong ngay trên trang. Giao diện thẻ kính trên nền rừng thông trong sương. Còn gọi là planner, dashboard cá nhân, app lịch và pomodoro.">
+<meta name="claude:search" content="Trang quản lý cuộc sống cá nhân: lịch tháng, tuần, ngày nối với Google Calendar, danh sách việc, nhắc hạn, đồng hồ tập trung trồng cây, mục tiêu học, tính GPA, lịch ôn thi, tổng kết tuần, thẻ ôn lặp lại ngắt quãng, ghi chú, chi tiêu. Tự rút hạn và sự kiện từ mail trường và Google Drive, đọc ảnh, PDF, Word, Excel đưa lên, nhờ Claude xếp lại lịch. Còn gọi là planner, dashboard cá nhân, app lịch và pomodoro.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
@@ -31,6 +31,7 @@
       <div class="haicot">
         <div class="the" id="homnay"></div>
         <div class="cot">
+          <div class="the" id="nenxem" hidden></div>
           <div class="the" id="lo" hidden></div>
           <div class="the" id="hansap"></div>
           <div class="the" id="tuanmuc"></div>
@@ -54,6 +55,7 @@
           <div class="dieu">
             <div class="tab nho" id="kieus" role="group" aria-label="Kiểu xem"></div>
             <span class="mui"><button type="button" id="truoc" class="tron" aria-label="Trước"></button><button type="button" id="veday">Hôm nay</button><button type="button" id="sau" class="tron" aria-label="Sau"></button></span>
+            <button type="button" id="nhoxep" class="nho" hidden><span>Nhờ Claude xếp</span></button>
             <button type="button" id="themlich" class="chinh nho">Thêm</button>
           </div>
         </div>
@@ -93,6 +95,30 @@
     <section class="v" id="v-mon-hoc" hidden>
       <div class="tieude"><h1>Môn học</h1><div class="tab" id="tabmon" role="group" aria-label="Phần"></div></div>
       <div id="mon"></div>
+    </section>
+    <section class="v" id="v-the-on" hidden>
+      <div class="tieude"><h1>Thẻ ôn</h1></div>
+      <div id="on"></div>
+    </section>
+    <section class="v" id="v-cap-nhat" hidden>
+      <div class="tieude"><h1>Cập nhật</h1><p id="capmo"></p></div>
+      <div class="the" id="nguon"></div>
+      <div class="haicot">
+        <div class="cot" id="cotgy"><div id="goiy"></div></div>
+        <div class="cot">
+          <form class="the" id="fnhap">
+            <h2>Đưa thông tin lên</h2>
+            <p class="phu" id="nl-h"></p>
+            <label class="an" for="nl-c">Nội dung</label>
+            <textarea id="nl-c" rows="5" placeholder="Dán thông báo, lịch học, bảng điểm, danh sách từ"></textarea>
+            <div id="nl-t" class="teps"></div>
+            <div class="nuts"><button type="button" id="nl-chon">Chọn tệp</button><button class="chinh" id="nl-doc">Đọc và tách</button></div>
+            <input type="file" id="nl-f" multiple hidden accept="image/*,.pdf,.docx,.xlsx,.txt,.csv,.tsv,.md">
+            <p id="nl-p" class="phu" aria-live="polite"></p>
+          </form>
+          <div class="the" id="tailieu"></div>
+        </div>
+      </div>
     </section>
     <section class="v" id="v-ghi-chu" hidden>
       <div class="tieude"><h1>Ghi chú</h1><button type="button" class="chinh" id="themghi">Ghi chú mới</button></div>

@@ -5,18 +5,20 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const doc = f => readFileSync(new URL('src/' + f, import.meta.url), 'utf8').trimEnd() + '\n', ra = (f, s) => { writeFileSync(new URL(f, import.meta.url), s); console.log(f, Buffer.byteLength(s)); };
 const thay = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('không thấy đúng một lần: ' + a); return s.split(a).join(b); };
-const css = doc('kieu.css'), js = ['1-nen.js', '2-canh.js', '3-trang.js', '4-mo.js'].map(doc).join('\n'), khung = doc('khung.html');
+const css = doc('kieu.css'), js = ['1-nen.js', '2-canh.js', '3-trang.js', 'the-san.js', '4-on.js', '5-nguon.js', '6-mo.js'].map(doc).join('\n'), khung = doc('khung.html');
 for (const s of [css, js]) if (/<\/(script|style)/i.test(s)) throw new Error('có thẻ đóng');
 
 const TC = new URL('trang-cu.txt', import.meta.url), cu = existsSync(TC) ? readFileSync(TC, 'utf8').trim() : '';
+// rieng.json: {truong: đuôi địa chỉ hộp thư trường, drive2: tên kết nối Google Drive thứ hai}. Chỉ nằm trên máy, không đưa lên kho.
+const RT = new URL('rieng.json', import.meta.url), rt = existsSync(RT) ? JSON.parse(readFileSync(RT, 'utf8')) : {}, dien = (s, r) => thay(thay(s, '/*TRUONG*/', r.truong || ''), '/*DRIVE2*/', r.drive2 || '');
 const WEB = 'https://nguyenluonggiahuy318-arch.github.io/nhip-song/';
-ra('index.html', khung.split('/*KIEU*/').join(css).split('/*TRANG*/').join('{\nconst RIENG = null;\n' + thay(thay(js, '/*TRANGCU*/', cu), '/*WEB*/', WEB) + '}'));
+ra('index.html', khung.split('/*KIEU*/').join(css).split('/*TRANG*/').join('{\nconst RIENG = null;\n' + thay(thay(dien(js, rt), '/*TRANGCU*/', cu), '/*WEB*/', WEB) + '}'));
 
 mkdirSync(new URL('docs/chu/', import.meta.url), { recursive: true });
-const app = '{\n' + doc('0-google.js') + '\n' + thay(thay(js, '/*TRANGCU*/', ''), '/*WEB*/', '').replaceAll('Màu và kính', 'Cài đặt') + '}\n', kieu = doc('chu.css') + css;
+const app = '{\n' + doc('0-google.js') + '\n' + thay(thay(dien(js, {}), '/*TRANGCU*/', ''), '/*WEB*/', '').replaceAll('Màu và kính', 'Cài đặt') + '}\n', kieu = doc('chu.css') + css;
 if (/claude\.ai/.test(app)) throw new Error('còn đường dẫn riêng');
 const ma = s => createHash('sha256').update(s).digest('hex').slice(0, 10);
-let k = khung.replaceAll('Màu và kính', 'Cài đặt').replace(/<meta name="claude:search"[^>]*>\n/, '').replace(/<link rel="preconnect"[^>]*>\n/, '').replace(/<link rel="stylesheet" href="https:[^>]*>\n/, '');
+let k = thay(khung, '<h1>Cập nhật</h1>', '<h1>Nhập thông tin</h1>').replaceAll('Màu và kính', 'Cài đặt').replace(/<meta name="claude:search"[^>]*>\n/, '').replace(/<link rel="preconnect"[^>]*>\n/, '').replace(/<link rel="stylesheet" href="https:[^>]*>\n/, '');
 k = thay(k, '<meta name="viewport" content="width=device-width, initial-scale=1">', `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://www.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -45,6 +47,6 @@ addEventListener('fetch', e => {
   if (e.request.mode === 'navigate' || u.pathname.endsWith('/cau-hinh.js')) { // mới trước, bản giữ sau
     const khoa = e.request.mode === 'navigate' ? './' : 'cau-hinh.js', cho = caches.match(khoa), m = mang(e.request, khoa);
     e.respondWith(Promise.race([m, new Promise(r => setTimeout(r, 3500)).then(() => cho).then(t => t || m)]).catch(async () => (await cho) || Response.error()));
-  } else e.respondWith(caches.match(e.request).then(t => t || fetch(e.request)));
+  } else e.respondWith(caches.match(e.request).then(t => t || (u.pathname.includes('/pdf.') ? mang(e.request, e.request) : fetch(e.request)))); // bộ đọc PDF nặng, giữ lại sau lần dùng đầu
 });
 `);

@@ -1,6 +1,6 @@
 // Nhịp sống. Sự kiện gốc nằm ở Google Calendar; ghi chú, nhắc việc, mục tiêu, điểm, chi tiêu, phiên tập trung
 // và thay đổi chưa gửi nằm trong db tại data/users/<id chủ trang>, mỗi mục một tài liệu, loại ở trường t.
-// t: op (thay đổi chờ gửi lên lịch) | luu (bản lưu sự kiện một tháng) | nhac | ghi | chi | muc (mục tiêu) | mon (điểm) | tap (phiên tập trung một ngày) | cd (cài đặt)
+// t (thêm ở 4-on.js và 5-nguon.js): op (thay đổi chờ gửi lên lịch) | luu (bản lưu sự kiện một tháng) | nhac | ghi | chi | muc (mục tiêu) | mon (điểm) | tap (phiên tập trung một ngày) | cd (cài đặt)
 // Sự kiện: i id, r id chuỗi lặp, n tên gốc, y ngày, a/z phút bắt đầu/kết thúc, q ngày kết thúc (cả ngày, không tính), l nơi, m mô tả, al phút nhắc, f rảnh
 const TAI = !!(RIENG && RIENG.tai); // web riêng chạy độc lập, không nối Google
 const CAL = 'Google Calendar', TZ = 'Asia/Ho_Chi_Minh';
@@ -12,7 +12,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const IC = {
   nha: 'M3 11 12 4l9 7v9h-6v-6H9v6H3z', lich: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', chuong: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', cay: 'M12 3 7 10h2.500L6 15h12l-3.500-5H17zM12 15v6', sach: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13',
   ghi: 'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 9h7M8.500 13h3', vi: 'M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l11-3v3M16 13.500h.01', mau: 'M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2 0-1.500 1-2 2-2h2c2 0 3-2 3-5 0-5-4-9-9-9zM8 9h.01M12 7h.01M16 9h.01M7 13h.01',
-  thu: 'M3 6h18v12H3zM3 7l9 7 9-7', trai: 'M14 6l-6 6 6 6', phai: 'M10 6l6 6-6 6', x: 'M6 6l12 12M18 6 6 18', ok: 'M5 12.500 10 17l9-10', cong: 'M12 5v14M5 12h14', them: 'M5 12h.01M12 12h.01M19 12h.01', di: 'M5 12h13M13 6l6 6-6 6', am: 'M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6', ghim: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7'
+  thu: 'M3 6h18v12H3zM3 7l9 7 9-7', the: 'M4 8l9-4 7 14-9 4zM11 9l3 6', nhap: 'M12 15V4M7.500 8.500 12 4l4.500 4.500M4 14v6h16v-6', sao: 'M12 3l2.200 6.300L21 12l-6.800 2.700L12 21l-2.200-6.300L3 12l6.800-2.700z', trai: 'M14 6l-6 6 6 6', phai: 'M10 6l6 6-6 6', x: 'M6 6l12 12M18 6 6 18', ok: 'M5 12.500 10 17l9-10', cong: 'M12 5v14M5 12h14', them: 'M5 12h.01M12 12h.01M19 12h.01', di: 'M5 12h13M13 6l6 6-6 6', am: 'M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6', ghim: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7'
 };
 const ic = k => { const t = document.createElement('template'); t.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + IC[k] + '"/></svg>'; return t.content.firstChild; };
 // h('div.lop', {thuoctinh}, con...). Chữ luôn vào bằng append nên không thành mã.
@@ -104,17 +104,17 @@ const nhacNgay = y => ds('nhac').filter(([, v]) => v.y === y && !v.x && !(v.moc 
 
 // Gửi thay đổi lên Google Calendar. Thay đổi hiện ngay, nằm trong hàng chờ tới khi Google nhận.
 const MAY = docL('ns-may', '') || idMoi(); catL('ns-may', MAY); // máy nào tạo thay đổi thì máy đó gửi; máy khác chỉ gửi hộ sau 2 phút
-const opId = i => 'op-' + i.replace(/[^\w-]/g, '_');
+const opId = i => 'op-' + i.replace(/[^\w-]/g, '_'), THAT = new Map; // mã tạm -> mã thật sau khi Google nhận, để hoàn tác vẫn trúng sự kiện
 const suaEv = (i, d, chu, ho) => {
-  const e = tatCa().get(i); if (!e) return;
+  i = THAT.get(i) || i; const e = tatCa().get(i); if (!e) return;
   const cu = Object.fromEntries(Object.keys(d).map(k => [k, e[k] ?? (k === 'a' || k === 'z' || k === 'q' ? null : k === 'al' ? -1 : '')])), id = opId(i), o = lay(id);
   ghi(id, { t: 'op', k: o ? o.k : 'sua', e: i, d: { ...(o ? o.d : {}), ...d }, luc: o ? o.luc : Date.now(), may: MAY, ...(o && o.nv ? { nv: o.nv } : {}) });
   if (chu) bao(chu, ho === false ? '' : 'Hoàn tác', ho === false ? null : () => suaEv(i, cu, 'Đã hoàn tác', false));
   henGui();
 };
-const taoEv = (d, chu, nv) => { const i = 'tam-' + idMoi(); ghi(opId(i), { t: 'op', k: 'tao', e: i, d, luc: Date.now(), may: MAY, ...(nv ? { nv } : {}) }); if (chu) bao(chu, 'Hoàn tác', () => xoaEv(i)); henGui(); return i; };
+const taoEv = (d, chu, nv) => { d = Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)); const i = 'tam-' + idMoi(); ghi(opId(i), { t: 'op', k: 'tao', e: i, d, luc: Date.now(), may: MAY, ...(nv ? { nv } : {}) }); if (chu) bao(chu, 'Hoàn tác', () => xoaEv(i)); henGui(); return i; };
 const xoaEv = (i, chu) => {
-  const id = opId(i), o = lay(id), e = tatCa().get(i);
+  i = THAT.get(i) || i; const id = opId(i), o = lay(id), e = tatCa().get(i);
   if (o && o.k === 'tao' && !S.dangGui) ghi(id, null); else ghi(id, { t: 'op', k: 'xoa', e: i, d: {}, luc: Date.now(), may: MAY, cho: chu ? Date.now() + 7500 : 0 });
   if (chu) bao(chu, 'Hoàn tác', () => { const p = lay(id); if (o && o.k === 'tao') ghi(id, o); else if (p) ghi(id, o || null); else if (e) taoEv({ n: e.n, y: e.y, a: e.a, z: e.z, q: e.q, l: e.l, m: e.m, al: e.al }); henGui(); });
   henGui(chu ? 7600 : 0);
@@ -165,6 +165,8 @@ const layCan = ep => { const n = nayY(), ms = new Set([cong(n, -7), n, cong(n, 1
 let henG = 0, hanG = 0; // hẹn gửi: giữ lần sớm nhất
 const henGui = (ms = 300) => { const t = Date.now() + ms; if (hanG && hanG <= t) return; clearTimeout(henG); hanG = t; henG = setTimeout(() => { hanG = 0; guiHang(); }, ms); };
 const DUNG = /approval_required|server_not_connected|needs_reauth|blocked_by_policy|not_granted|permission|chua_bat/;
+// Kho gửi lại bản sao của chính thay đổi đang gửi: so nội dung, không so đối tượng
+const chuoiD = d => JSON.stringify(Object.keys(d || {}).sort().map(k => [k, d[k]])), cungOp = (p, q) => !!p && !!q && (p === q || p.k === q.k && p.e === q.e && p.luc === q.luc && (p.cho || 0) === (q.cho || 0) && chuoiD(p.d) === chuoiD(q.d));
 const guiHang = async tay => {
   if (!mcp || S.dangGui || S.gg === 'cho') return; if (S.canPhep && !tay) return; S.dangGui = true; S.canPhep = ''; let sau = 0;
   for (const [id, o0] of ds('op').sort((a, b) => a[1].luc - b[1].luc)) {
@@ -175,13 +177,14 @@ const guiHang = async tay => {
       if (o.k === 'tao') {
         const co = Date.now() - o.luc > 45000 && [...thang.values()].flatMap(t => t.x).find(e => e.n === o.d.n && e.y === o.d.y && e.a === o.d.a); // đã tạo ở lần gửi trước mà chưa kịp nhận trả lời
         moi = co || docEv(goi(await mcp.callTool(CAL, 'create_event', { ...thamSo(o.d), ...(RIENG ? { ma: o.e } : {}) }))) || null;
+        if (moi) THAT.set(o.e, moi.i);
         if (moi && !co) { const t = thang.get(moi.y.slice(0, 7)); if (t) t.x.push(moi); }
         if (o.nv && moi) { const v = lay(o.nv); if (v) ghi(o.nv, { ...v, g: moi.i }); }
       } else if (o.k === 'xoa') { if (!o.e.startsWith('tam-')) await mcp.callTool(CAL, 'delete_event', { eventId: o.e }); for (const t of thang.values()) t.x = t.x.filter(e => e.i !== o.e); }
       else { await mcp.callTool(CAL, 'update_event', { eventId: o.e, ...thamSo(o.d) }); const c = tatCa().get(o.e); for (const t of thang.values()) t.x = t.x.map(e => e.i === o.e ? { ...e, ...o.d } : e); if (o.d.y && c && !(thang.get(o.d.y.slice(0, 7)) || { x: [] }).x.some(e => e.i === o.e)) { const t = thang.get(o.d.y.slice(0, 7)), g = [...thang.values()].flatMap(t => t.x).find(e => e.i === o.e); if (t && g) t.x.push(g); } }
       S.soGui = (S.soGui || 0) + 1; S.gg = 'noi'; EV = null;
       const ht = lay(id);
-      if (ht === o) ghi(id, null); else if (o.k === 'tao' && moi) { ghi(id, null); if (ht) ghi(opId(moi.i), { ...ht, k: ht.k === 'xoa' ? 'xoa' : 'sua', e: moi.i }); }
+      if (cungOp(ht, o)) ghi(id, null); else if (o.k === 'tao' && moi) { ghi(id, null); if (ht) ghi(opId(moi.i), { ...ht, k: ht.k === 'xoa' ? 'xoa' : 'sua', e: moi.i }); }
       if (o.k === 'tao' && (!moi || o.d.rr)) { const m = o.d.y.slice(0, 7); setTimeout(() => { layThang(m, true); layThang(congT(m, 1), true); }, 900); }
     } catch (e) {
       const c = (e && e.code) || 'loi', tin = String((e && e.message) || '');
@@ -198,7 +201,7 @@ const guiHang = async tay => {
 const chayLuong = async (o, L) => new Uint8Array(await new Response(new Blob([o]).stream().pipeThrough(L)).arrayBuffer());
 const nen = async s => { const b = await chayLuong(s, new CompressionStream('deflate-raw')); let c = ''; for (let i = 0; i < b.length; i += 8192) c += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(c).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const giaiNen = async s => new TextDecoder().decode(await chayLuong(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw')));
-const goiDL = () => { const m = new Map(tho); for (const [k, v] of phu) v === null ? m.delete(k) : m.set(k, v); return JSON.stringify({ ung_dung: 'nhip-song', v: 1, d: Object.fromEntries([...m].filter(([k]) => !/^(op|luu)-/.test(k))), ...(TAI ? { s: RIENG.lich() } : { l: [...tatCa().values()].map(e => Object.fromEntries(['i', 'r', 'n', 'y', 'a', 'z', 'q', 'l', 'm', 'al', 'f'].filter(k => e[k] != null && e[k] !== '').map(k => [k, e[k]]))) }) }); };
+const goiDL = () => { const m = new Map(tho); for (const [k, v] of phu) v === null ? m.delete(k) : m.set(k, v); return JSON.stringify({ ung_dung: 'nhip-song', v: 1, d: Object.fromEntries([...m].filter(([k]) => !/^(op|luu)-/.test(k))), ...(TAI ? { s: RIENG.lich() } : { th: [...new Set([...thang.keys(), ...ds('luu').map(([, d]) => d.m)])], l: [...tatCa().values()].map(e => Object.fromEntries(['i', 'r', 'n', 'y', 'a', 'z', 'q', 'l', 'm', 'al', 'f'].filter(k => e[k] != null && e[k] !== '').map(k => [k, e[k]]))) }) }); };
 const chepDL = async () => { let s = goiDL(); try { s = 'NS1:' + await nen(s); } catch (e) { } try { await navigator.clipboard.writeText(s); bao('Đã chép toàn bộ dữ liệu.'); } catch (e) { hop('Chép dữ liệu', [h('p', 'Giữ vào ô, chọn tất cả rồi chép.'), h('textarea', { rows: 6, readonly: true, value: s, id: 'dl-c' })], [nut('Xong', 'chinh', dongHop)]); $('#dl-c').select(); } };
 
 // ---------- Mục tiêu, giờ học, xếp lại ----------
@@ -217,6 +220,8 @@ const demTuan = w => {
 const DI = e => { const l = kd(e.l || ''); return /\bcs ?2\b|gdqp/.test(l) ? [120, 90] : /\bcs ?1\b/.test(l) ? [30, 30] : null; };
 const duongDi = y => { const L = trongNgay(y).filter(e => e.a != null && !e.nghi && DI(e)); if (!L.length) return null; const c = L.reduce((a, b) => b.z > a.z ? b : a); return { di: L[0].a - DI(L[0])[0], den: L[0], ve: c.z + DI(c)[1] }; };
 const ban = (y, tru) => { const d = duongDi(y), o = trongNgay(y).filter(e => e.a != null && !e.f && !e.b && !e.nghi && !tru.has(e.i)).map(e => [e.a, e.z]); if (d) o.push([d.di, d.ve]); return o.concat([[705, 780], [1080, 1140]]); };
+// Phút bắt đầu của chỗ trống đầu tiên dài dai phút trong ngày, tránh các khoảng bận B. Không có thì null
+const choTrong = (y, dai, B) => { const c = cd(); for (let s = Math.max(c.ds, y === nayY() ? Math.ceil((nayP() + 10) / 15) * 15 : 0); s + dai <= c.de; s += 15) if (!B.some(([a, z]) => s < z + 10 && s + dai > a - 10)) return s; return null; };
 const xepLai = viec => {
   const c = cd(), tru = new Set(viec.map(e => e.i)), them = {}, kq = [];
   for (const e of viec) {
@@ -224,9 +229,8 @@ const xepLai = viec => {
     for (let k = 0; k < 14 && !ok; k++) {
       const y = cong(nayY(), k), t = them[y] = them[y] || { b: [], p: trongNgay(y).filter(x => x.g === 'hoc' && x.a != null && !x.b && !tru.has(x.i)).reduce((s, x) => s + x.z - x.a, 0), mu: {} };
       if (t.p + dai > c.mx || (t.mu[mu] || 0) >= 1) continue;
-      const B = ban(y, tru).concat(t.b); let s = Math.max(c.ds, k ? 0 : Math.ceil((nayP() + 10) / 15) * 15);
-      for (; s + dai <= c.de; s += 15) if (!B.some(([a, z]) => s < z + 10 && s + dai > a - 10)) break;
-      if (s + dai <= c.de) { ok = { e, y, a: s }; t.b.push([s, s + dai]); t.p += dai; t.mu[mu] = (t.mu[mu] || 0) + 1; }
+      const s = choTrong(y, dai, ban(y, tru).concat(t.b));
+      if (s != null) { ok = { e, y, a: s }; t.b.push([s, s + dai]); t.p += dai; t.mu[mu] = (t.mu[mu] || 0) + 1; }
     }
     kq.push(ok || { e });
   } return kq;
@@ -252,18 +256,19 @@ const docNhanh = (s, ep) => {
   lam('mỗi ngày|hằng ngày|hàng ngày', () => { r.rr = 'FREQ=DAILY'; });
   if (lam('mỗi tuần|hằng tuần|hàng tuần', () => 1) || lam('mỗi(?= (?:thứ|t\\d|cn|chủ))', () => 1)) r.tuan = 1;
   const sau = lam('tuần sau|tuần tới', () => 1) ? 1 : 0;
-  lam('(\\d{1,2})[/-](\\d{1,2})(?:[/-](20\\d\\d))?', k => { const d = +k[1], t = +k[2]; if (d < 1 || d > 31 || t < 1 || t > 12) return false; let y = (k[3] || n.slice(0, 4)) + '-' + p2(t) + '-' + p2(d); if (!k[3] && y < cong(n, -30)) y = +n.slice(0, 4) + 1 + y.slice(4); if (cong(y, 0) !== y) return false; r.y = y; })
+  lam('(?:ngày )?(?:(\\d{1,2})[/-](\\d{1,2})(?:[/-](20\\d\\d))?|(\\d{1,2})\\.(\\d{1,2})\\.(20\\d\\d))', k => { if (k[4]) [k[1], k[2], k[3]] = k.slice(4, 7); const d = +k[1], t = +k[2]; if (d < 1 || d > 31 || t < 1 || t > 12) return false; let y = (k[3] || n.slice(0, 4)) + '-' + p2(t) + '-' + p2(d); if (!k[3] && y < cong(n, -30)) y = +n.slice(0, 4) + 1 + y.slice(4); if (cong(y, 0) !== y) return false; r.y = y; })
     || lam('hôm nay|bữa nay|tối nay|chiều nay|sáng nay', k => { r.y = n; const b = kd(k[0]); r.bu = /^toi/.test(b) ? 't' : /^chieu/.test(b) ? 'c' : ''; }) || lam('ngày mai|sáng mai|chiều mai|tối mai|mai', k => { r.y = cong(n, 1); const b = kd(k[0]); r.bu = /^toi/.test(b) ? 't' : /^chieu/.test(b) ? 'c' : ''; }) || lam('ngày mốt|ngày kia|mốt', () => { r.y = cong(n, 2); })
     || lam('thứ ([2-7]|hai|ba|tư|năm|sáu|bảy)|t([2-7])|(chủ nhật|cn)', k => { const v = k[3] ? 0 : k[2] ? k[2] - 1 : THUSO[kd(k[1])] ?? k[1] - 1; r.y = cong(sau ? cong(dauTuan(n), 7) : n, 0); while (thu(r.y) !== v) r.y = cong(r.y, 1); });
+  if (r.y) lam('(?:sáng |chiều |tối )?thứ (?:[2-7]|hai|ba|tư|năm|sáu|bảy)(?: ngày)?|chủ nhật', () => 1);
   if (sau && !r.y) r.y = cong(n, 7);
   if (r.tuan) { r.y = r.y || n; r.rr = 'FREQ=WEEKLY;BYDAY=' + ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][thu(r.y)]; }
-  lam('(\\d{1,2})\\s*(?:h|giờ|g|:)\\s*([0-5]\\d(?!\\d|\\s*(?:phút|tiếng|k|tr)))?\\s*(?:(?:-|–|đến|tới)\\s*(\\d{1,2})\\s*(?:(?:h|giờ|g|:)\\s*([0-5]\\d(?!\\d))?)?)?(?:\\s*(sáng|chiều|tối|trưa))?', k => {
+  lam('(?:lúc |vào lúc |từ )?(\\d{1,2})(?:\\s*(?:h|giờ|g)\\s*|:(?=\\d))([0-5]\\d(?!\\d|\\s*(?:phút|tiếng|k|tr)))?\\s*(?:(?:-|–|đến|tới)\\s*(\\d{1,2})\\s*(?:(?:(?:h|giờ|g)\\s*|:(?=\\d))([0-5]\\d(?!\\d))?)?)?(?:\\s*(sáng|chiều|tối|trưa))?', k => {
     let a = +k[1], z = k[3] == null ? null : +k[3]; if (a > 24 || z > 24) return false; const b = k[5] ? kd(k[5])[0] === 's' ? 's' : kd(k[5]).startsWith('tr') ? 'c' : kd(k[5])[0] : r.bu; if ((b === 'c' || b === 't') && a < 12 && !(kd(k[5] || '') === 'trua' && a >= 10)) { a += 12; if (z != null && z < 12) z += 12; }
-    r.a = a * 60 + +(k[2] || 0); if (z != null) { r.z = z * 60 + +(k[4] || 0); if (r.z <= r.a) r.z += r.z + 720 > r.a ? 720 : 1440; }
+    r.a = a === 24 ? 1439 : a * 60 + +(k[2] || 0); if (z != null) { r.z = z * 60 + +(k[4] || 0); if (r.z <= r.a) r.z += r.z + 720 > r.a ? 720 : 1440; }
   });
   lam('(\\d+(?:[.,]\\d+)?)\\s*(tiếng|phút)(\\s*rưỡi)?', k => { if (r.a == null) return false; r.z = r.a + Math.round(k[1].replace(',', '.') * (k[2] === 'phút' ? 1 : 60)) + (k[3] ? 30 : 0); });
   if (r.a == null) lam('(\\d+(?:[.,]\\d+)?)\\s*(k|nghìn|ngàn|tr|triệu|đ|đồng|vnd)(\\d)?|\\d{1,3}(?:[.,]\\d{3})+', k => { r.so = docTien(k[0]); r.k = r.k || 'chi'; });
-  c = c.replace(/\s+/g, ' ').replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, '').replace(/\s+(vào|lúc|ngày|ở)$/iu, '');
+  c = c.replace(/\s+/g, ' ').replace(/ [:,;](?= )/g, ''); for (let t = ''; t !== c;) { t = c; c = c.replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, '').replace(/\s+(vào|lúc|ngày|ở|tại|trước|từ)$/iu, ''); }
   r.n = hoa(c) || ''; r.k = ep || r.k || (r.a != null || r.rr ? 'lich' : r.y ? 'nhac' : 'ghi');
   if (r.k === 'lich') { r.y = r.y || (r.a != null && r.a <= nayP() ? cong(n, 1) : n); r.a = r.a ?? 480; r.z = r.z || r.a + 60; }
   if (r.k === 'nhac') r.y = r.y || n;

@@ -18,12 +18,12 @@ const luuNhanh = (o1, hopx) => {
 const phimNhanh = (o1, hopx, xong) => { o1.addEventListener('input', () => xemNhanh(o1, hopx)); o1.addEventListener('keydown', v => { if (v.key === 'Enter' && !v.shiftKey && !v.isComposing && docNhanh(o1.value, S.nk).k !== 'ghi') { v.preventDefault(); if (luuNhanh(o1, hopx)) xong && xong(); } }); };
 const moNhanh = s => {
   const x = h('div.xemtruoc', { 'aria-live': 'polite' }), t = h('textarea', { id: 'ng2', rows: 3, placeholder: 'Ví dụ: thi hóa 28/12 7h, cà phê 25k', value: s || '' }); phimNhanh(t, x, dongHop);
-  hop('Ghi nhanh', [h('label.an', { for: 'ng2' }, 'Nội dung'), t, x], [nut('Lưu', 'chinh', () => { if (luuNhanh(t, x)) dongHop(); }), nut('Điền từng ô', '', () => { const r = docNhanh(t.value, 'lich'); formEv(null, t.value.trim() ? { n: r.n, y: r.y, a: r.a, z: r.z, rr: r.rr || '', g: nhomEv(r.n) } : {}); })], () => ['nhanh', null, t.value]);
+  hop('Ghi nhanh', [h('label.an', { for: 'ng2' }, 'Nội dung'), t, x], [nut('Lưu', 'chinh', () => { if (luuNhanh(t, x)) dongHop(); }), coAi() && nut('Nhờ Claude xếp lịch', '', () => moXep(t.value.trim())), nut('Điền từng ô', '', () => { const r = docNhanh(t.value, 'lich'); formEv(null, t.value.trim() ? { n: r.n, y: r.y, a: r.a, z: r.z, rr: r.rr || '', g: nhomEv(r.n) } : {}); })], () => ['nhanh', null, t.value]);
   xemNhanh(t, x); t.focus();
 };
 
 // ---------- Chuyển mục và vẽ ----------
-const VE = { 'tong-quan': veTong, lich: veLich, 'nhac-viec': veNhac, 'tap-trung': () => veTap(), 'mon-hoc': veMon, 'ghi-chu': veGhi, 'chi-tieu': veChi, 'giao-dien': veGiaoDien };
+const VE = { 'tong-quan': veTong, lich: veLich, 'nhac-viec': veNhac, 'tap-trung': () => veTap(), 'mon-hoc': veMon, 'the-on': veOn, 'cap-nhat': veCap, 'ghi-chu': veGhi, 'chi-tieu': veChi, 'giao-dien': veGiaoDien };
 const di = v => { v = VE[v] ? v : 'tong-quan'; if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } } const doiMuc = S.v !== v; S.v = v; if (doiMuc && v === 'giao-dien') $('#gd')._sg = ''; if (doiMuc) scrollTo(0, 0); layCan(); ve(); };
 const noiLai = async () => {
   if (RIENG && RIENG.ma && !RIENG.con()) return RIENG.vao();
@@ -41,10 +41,10 @@ const veBang = () => {
 };
 const ve = () => {
   for (const [v] of MUC) $('#v-' + v).hidden = v !== S.v;
-  const nh = ds('nhac').filter(([, v]) => !v.x && !v.moc && v.y <= nayY()).length, lo = viecLo().length;
-  dat('#muc', [S.v, nh, lo], () => MUC.map(([v, t, i]) => h('a', { href: '#' + v, 'data-v': v, 'data-k': v, title: t, 'aria-current': v === S.v ? 'page' : null }, ic(i), h('span', t), v === 'nhac-viec' && nh ? h('i', nh) : v === 'lich' && lo ? h('i', lo) : null)));
+  const nh = ds('nhac').filter(([, v]) => !v.x && !v.moc && v.y <= nayY()).length, lo = viecLo().length, gy = choNhan().reduce((s, [, v]) => s + v.x.filter(m => !m.tt && m.y >= nayY()).length, 0), th = denHan().length, SO = { 'nhac-viec': nh, lich: lo, 'cap-nhat': gy, 'the-on': th };
+  dat('#muc', [S.v, nh, lo, gy, th], () => MUC.map(([v, t, i]) => h('a', { href: '#' + v, 'data-v': v, 'data-k': v, title: t, 'aria-current': v === S.v ? 'page' : null }, ic(i), h('span', t), SO[v] ? h('i', SO[v]) : null)));
   const D = ['tong-quan', 'lich', 'tap-trung'];
-  dat('#duoi', S.v, () => { const a = (v, t) => { const m = MUC.find(m => m[0] === v); return h('a', { href: '#' + v, 'data-v': v, 'aria-current': v === S.v ? 'page' : null }, ic(m[2]), t); }; return [a('tong-quan', 'Hôm nay'), a('lich', 'Lịch'), h('button.cong', { type: 'button', 'aria-label': 'Ghi nhanh', onclick: () => moNhanh() }, ic('cong')), a('tap-trung', 'Tập trung'), h('button', { type: 'button', 'aria-current': D.includes(S.v) ? null : 'page', onclick: () => hop('Các mục khác', h('div.nuts', { style: 'display:grid' }, MUC.filter(m => !D.includes(m[0])).map(([v, t, i]) => nut([ic(i), t], '', () => { dongHop(); di(v); }, { style: 'display:flex;gap:12px;align-items:center;min-height:52px' })))) }, ic('them'), 'Thêm')]; });
+  dat('#duoi', [S.v, nh, gy, th], () => { const a = (v, t) => { const m = MUC.find(m => m[0] === v); return h('a', { href: '#' + v, 'data-v': v, 'aria-current': v === S.v ? 'page' : null }, ic(m[2]), t); }; return [a('tong-quan', 'Hôm nay'), a('lich', 'Lịch'), h('button.cong', { type: 'button', 'aria-label': 'Ghi nhanh', onclick: () => moNhanh() }, ic('cong')), a('tap-trung', 'Tập trung'), h('button', { type: 'button', 'aria-current': D.includes(S.v) ? null : 'page', onclick: () => hop('Các mục khác', h('div.nuts', { style: 'display:grid' }, MUC.filter(m => !D.includes(m[0])).map(([v, t, i]) => nut([ic(i), t, SO[v] ? h('i.dem1', SO[v]) : null], '', () => { dongHop(); di(v); }, { style: 'display:flex;gap:12px;align-items:center;min-height:52px' })))) }, ic('them'), 'Thêm', gy + nh ? h('i.dem1', gy + nh) : null)]; });
   veBang(); VE[S.v]();
 };
 
@@ -55,6 +55,10 @@ $('#truoc').append(ic('trai')); $('#sau').append(ic('phai')); $('#ctruoc').appen
 $('#truoc').onclick = () => chuyen(-1); $('#sau').onclick = () => chuyen(1); $('#veday').onclick = () => { S.cy = nayY(); S.cuon = ''; layCan(); ve(); };
 $('#themlich').onclick = () => formEv(null, { y: S.cv === 'thang' && S.cy.slice(0, 7) !== nayY().slice(0, 7) ? S.cy : S.cv === 'ngay' ? S.cy : nayY() });
 $('#tb-viec').onclick = () => { S.tb = 'viec'; nhoXem(); ve(); }; $('#tb-lop').onclick = () => { S.tb = 'lop'; nhoXem(); ve(); };
+$('#nhoxep').onclick = () => moXep(); $('#nhoxep').prepend(ic('sao'));
+$('#fnhap').onsubmit = v => { v.preventDefault(); docNhap(); }; $('#nl-chon').onclick = () => $('#nl-f').click(); $('#nl-f').onchange = v => { themTep([...v.target.files]); v.target.value = ''; };
+$('#nl-c').onpaste = v => { const F = [...(v.clipboardData ? v.clipboardData.files : [])]; if (F.length) { v.preventDefault(); themTep(F); } };
+for (const [t, k] of [['dragover', 1], ['dragleave', 0], ['drop', 0]]) $('#fnhap').addEventListener(t, v => { if (!v.dataTransfer || ![...v.dataTransfer.types].includes('Files')) return; v.preventDefault(); $('#fnhap').classList.toggle('tha', !!k); if (t === 'drop') themTep([...v.dataTransfer.files]); });
 $('#tim').oninput = v => { S.q = v.target.value.trim(); ve(); }; $('#timghi').oninput = () => veGhi(); $('#themghi').onclick = () => moGhi();
 $('#tmuc').onchange = v => { S.mu = v.target.value; if (TAP) { TAP.mu = S.mu; luuTap(); } veTap(); };
 $('#ctruoc').onclick = () => { S.ct = congT(S.ct, -1); ve(); }; $('#csau').onclick = () => { S.ct = congT(S.ct, 1); ve(); };
@@ -83,16 +87,17 @@ const batDau = d => {
   if (d.o) for (const [k, v] of Object.entries(d.o)) { const e = document.getElementById(k); if (e && v) e.value = v; }
   xemNhanh($('#ng'), $('#ngx')); if (!$('#nv-y').value) $('#nv-y').value = nayY();
   di(location.hash.slice(1) || d.v || 'tong-quan');
-  if (d.f) { const [k, id, v] = d.f; try { if (k === 'ev') { const e = id && tatCa().get(id); if (!id || e) formEv(e || null, v); } else if (k === 'nhac') moNhac(id, v); else if (k === 'muc') formMuc(id, v); else if (k === 'mon') formMon(id, null, v); else if (k === 'ghi') moGhi(id, v); else moNhanh(v); } catch (e) { } }
+  if (d.f) { const [k, id, v] = d.f; try { if (k === 'ev') { const e = id && tatCa().get(id); if (!id || e) formEv(e || null, v); } else if (k === 'nhac') moNhac(id, v); else if (k === 'muc') formMuc(id, v); else if (k === 'mon') formMon(id, null, v); else if (k === 'ghi') moGhi(id, v); else if (k === 'bo') formBo(id, v); else if (k === 'thi') formThi(id, v); else if (k === 'xep') moXep(v); else moNhanh(v); } catch (e) { } }
   let phut = nayP(), lan = 0;
-  setInterval(() => { if (TAP || S.v === 'tap-trung') veTap(); const p = nayP(); if (p !== phut) { phut = p; ve(); if (++lan % 4 === 0 && !document.hidden) layCan(); } }, 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { ve(); layCan(); } });
+  setInterval(() => { if (TAP || S.v === 'tap-trung') veTap(); const p = nayP(); if (p !== phut) { phut = p; ve(); if (++lan % 4 === 0 && !document.hidden) layCan(); nguonCan(); } }, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { ve(); layCan(); nguonCan(); } });
   let hr = 0; addEventListener('resize', () => { clearTimeout(hr); hr = setTimeout(ve, 120); });
   if (!window.claude || !claude.use) { S.gg = 'khong'; S.khongLuu = 'Mở trang trong Claude để lưu dữ liệu.'; return ve(); }
   if (TAI) { $('#nv-b').checked = false; $('#nv-b').closest('label').hidden = true; }
-  if (RIENG) { RIENG.doiLich = () => { thang.clear(); EV = null; layCan(true); }; RIENG.khiDoi = ve; if (RIENG.gui) { const g = RIENG.gui; RIENG.gui = ''; khiSan(() => setTimeout(() => nhanDL(g, 1), 50)); } RIENG.ranh = () => !HOP.open && !TAP && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ''); RIENG.batDau(); }
-  noiKho(); claude.use('mcp').catch(() => null).then(m => { mcp = m; if (!m) { S.gg = 'khong'; return ve(); } layCan(); });
+  if (RIENG) { RIENG.doiLich = () => { thang.clear(); EV = null; layCan(true); }; RIENG.khiDoi = ve; if (RIENG.gui) { const g = RIENG.gui; RIENG.gui = ''; khiSan(() => setTimeout(() => nhanDL(g, 1), 50)); } if (!TAI) khiSan(() => { for (const e of RIENG.donLich()) taoEv(e); }); RIENG.ranh = () => !HOP.open && !TAP && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ''); RIENG.batDau(); }
+  noiKho(); claude.use('mcp').catch(() => null).then(m => { mcp = m; if (!m) { S.gg = 'khong'; return ve(); } layCan(); khiSan(() => nguonCan()); });
+  if (!RIENG) aiSan = claude.use('sample').catch(() => null).then(s => { ai = s; S.aiXong = 1; ve(); if (s) s.limits().then(l => { S.aiAnh = !!(l && l.images); }).catch(() => { }); });
 };
 const hot = window.claude && claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ v: S.v, cy: S.cy, t: TAP, f: layForm ? layForm() : null, o: Object.fromEntries(['ng', 'nv-n', 'nv-y', 'nv-g', 'ct-s', 'ct-n', 'ct-y'].map(k => [k, document.getElementById(k).value])) }));
+if (hot && hot.snapshot) hot.snapshot(() => ({ v: S.v, cy: S.cy, t: TAP, f: layForm ? layForm() : null, o: Object.fromEntries(['ng', 'nv-n', 'nv-y', 'nv-g', 'ct-s', 'ct-n', 'ct-y', 'nl-c'].map(k => [k, document.getElementById(k).value])) }));
 if (hot && hot.ready) hot.ready(batDau); else batDau((hot && hot.data) || {});
