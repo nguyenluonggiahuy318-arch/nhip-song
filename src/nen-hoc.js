@@ -7,7 +7,7 @@ const nhMoc = () => { // mọi hạn và ngày thi sắp tới, gộp từ nhắ
   const n = nayY(), o = [], da = new Set, vao = (y, ten, thi, K, f, id, x) => { for (const k of K) if (thi && da.has(y + k)) return; for (const k of K) if (thi) da.add(y + k); o.push({ y, ten, thi, K, f, id, x }); };
   for (const [id, t] of ds('thi')) if (t.y >= n) vao(t.y, 'Thi ' + t.n, 1, tvMon().filter(m => m.ids.includes(t.mu)).map(m => m.k).concat(t.mu ? [] : tvKhoa(t.n)), null, id);
   for (const [id, v] of ds('nhac')) if (!v.x && cach(n, v.y) >= -14) vao(v.y, v.n, v.y >= n && laThi(v.n) ? 1 : 0, tvKhoa(v.n), () => moNhac(id), id, () => xongNhac(id));
-  for (const e of tatCa().values()) if (e.y >= n && cach(n, e.y) <= 60 && !e.x && !e.b && !e.nghi && laThi(e.ten)) { const K = tvKhoa(e.ten); if (K.length) vao(e.y, e.ten, 1, K, () => moEv(e.i), e.i); }
+  for (const e of tatCa().values()) if (e.y >= n && cach(n, e.y) <= 60 && !e.x && !e.b && !e.nghi && e.g !== 'hoc' && laThi(e.ten)) { const K = tvKhoa(e.ten); if (K.length) vao(e.y, e.ten, 1, K, () => moEv(e.i), e.i); }
   return o.sort((a, b) => a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
 };
 const nhNgay = c => c < 0 ? 'quá hạn ' + -c + ' ngày' : c === 0 ? 'hôm nay' : c === 1 ? 'ngày mai' : 'còn ' + c + ' ngày';
@@ -16,7 +16,7 @@ const nhTinh = () => {
   for (let k = -14; k <= 1; k++) {
     const y = cong(n, k), lich = {}, tap = {};
     for (const e of trongNgay(y)) {
-      if (e.a == null || e.nghi || e.b || laThi(e.ten)) continue; const K = tvKhoa(e.ten); if (!K.length) continue;
+      if (e.a == null || e.nghi || e.b || e.g !== 'hoc' && laThi(e.ten)) continue; const K = tvKhoa(e.ten); if (!K.length) continue;
       for (const q of K) { if (e.g === 'hoc') { if (e.x) lich[q] = (lich[q] || 0) + e.z - e.a; else if (k === 0 && !T[q].nay) T[q].nay = e; } else if (e.g === 'lop' && k >= 0 && !daQua(e)) T[q].lop = T[q].lop || y; }
     }
     for (const t of tapNgay(y)) { const m = t.mu && chu(t.mu); if (m) tap[m.k] = (tap[m.k] || 0) + t.p; }
@@ -48,7 +48,8 @@ const nhGioHop = () => {
     [nut('Lưu', 'chinh', () => { const D = O.map(([m, i]) => [m, i.value.trim() ? soVao(i.value) : 0, i]), sai = D.find(([, g]) => g == null || g < 0 || g > 60); if (sai) { sai[2].focus(); return bao('Giờ mỗi tuần phải là số từ 0 tới 60.'); } for (const [m, g] of D) if (g !== nhGio(m, n)) nhDatGio(m, g); dongHop(); bao('Đã lưu giờ học mỗi tuần.'); }), nut('Thôi', '', dongHop)]);
 };
 const veNenHoc = () => {
-  const { moc, L } = nhTinh(), X = L.filter(p => p.d > 0), p = X[0], n = nayY(), D = p ? nhTl(p) : [], buoc = p && tvMuc(p.m) ? ((lay(tvMuc(p.m)) || {}).x || []).find(s => !s.d) : null, chu = q => { const s = q.ly.slice(0, 3).join(', '); return s ? s[0].toLocaleUpperCase('vi-VN') + s.slice(1) + '.' : ''; }, H = moc.filter(x => cach(n, x.y) <= 60).slice(0, 8);
+  veBai('#nh-0');
+  const { moc, L } = nhTinh(), X = L.filter(p => p.d > 0), p = X[0], n = nayY(), D = p ? nhTl(p) : [], mu1 = p && tvMuc(p.m), buoc = mu1 ? ((BAI[mu1] || lay(mu1) || {}).x || []).find(s => !s.d) : null, chu = q => { const s = q.ly.slice(0, 3).join(', '); return s ? s[0].toLocaleUpperCase('vi-VN') + s.slice(1) + '.' : ''; }, H = moc.filter(x => cach(n, x.y) <= 60).slice(0, 8);
   dat('#nh-1', [n, L.length, p && [p.m.k, p.m.n, p.ly, p.nay && p.nay.i], buoc && buoc.n, D.map(r => [r.n, r.u, r.x && r.x.i]), dai], () => !L.length ? [h('h2', 'Chưa có môn nào'), h('p.trong', 'Thêm các môn bạn đang học, rồi đặt ngày thi hoặc số giờ mỗi tuần. Trang sẽ xếp môn nào nên học trước.'), h('div.nuts', nut('Thêm môn', 'chinh', () => tvSua(), { 'data-k': 'm0' }))]
     : !p ? [h('h2', 'Chưa đủ để gợi ý'), h('p.trong', 'Thêm ngày thi, hạn nộp hoặc số giờ muốn học mỗi tuần cho từng môn.'), h('div.nuts', nut('Đặt giờ mỗi tuần', 'chinh', nhGioHop, { 'data-k': 'g0' }), nut('Thêm hạn, ngày thi', '', () => moNhac(null), { 'data-k': 'h0' }))]
     : [h('p.phu', 'Nên học trước'), h('h2.nhten', p.m.n), h('p', chu(p)), buoc && h('p', 'Phần tiếp theo: ' + buoc.n),

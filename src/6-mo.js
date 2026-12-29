@@ -76,7 +76,7 @@ const noiKho = async () => {
   kho = d.collection('data/users/' + id); const tm = setTimeout(() => { if (!S.san) { S.khongLuu = 'Dữ liệu tải lâu hơn thường lệ.'; ve(); } }, 10000);
   if (S.thoiNghe) S.thoiNghe();
   S.thoiNghe = kho.onSnapshot(s => {
-    const cu = s.metadata.fromCache; if (cu && !s.docs.length) return; tho.clear(); for (const x of s.docs) tho.set(x.id, x.data());
+    const cu = s.metadata.fromCache; if (cu && !s.docs.length) return; tho.clear(); for (const x of s.docs) tho.set(x.id, x.data()); L = null; EV = null;
     if (!cu) { clearTimeout(tm); S.khongLuu = ''; if (!S.san) { S.san = true; luuHet(); for (const f of choSan.splice(0)) f(); mauNen(); } }
     doi(); henGui(1200);
   }, () => { clearTimeout(tm); S.san = false; S.khongLuu = 'Mất kết nối chỗ lưu' + (RIENG ? '' : ' của Claude') + '. Thay đổi đang giữ tạm trên máy này.'; ve(); });
@@ -89,14 +89,15 @@ const batDau = d => {
   xemNhanh($('#ng'), $('#ngx')); if (!$('#nv-y').value) $('#nv-y').value = nayY();
   di(location.hash.slice(1) || d.v || 'tong-quan');
   if (d.f) { const [k, id, v] = d.f; try { if (k === 'ev') { const e = id && tatCa().get(id); if (!id || e) formEv(e || null, v); } else if (k === 'nhac') moNhac(id, v); else if (k === 'muc') formMuc(id, v); else if (k === 'mon') formMon(id, null, v); else if (k === 'ghi') moGhi(id, v); else if (k === 'bo') formBo(id, v); else if (k === 'thi') formThi(id, v); else if (k === 'tlm') formSach(id[0], id[1], v); else if (k === 'xep') moXep(v); else if (k === 'tl') tvThem(v); else if (k === 'tvm') { tvSua(id ? tvLay(id) : null); if ($('#tv-n')) $('#tv-n').value = v.n; $('#tv-k').value = v.k; } else moNhanh(v); } catch (e) { } }
+  khiSan(themLoTrinh);
   let phut = nayP(), lan = 0;
-  setInterval(() => { if (TAP || S.v === 'tap-trung') veTap(); const p = nayP(); if (p !== phut) { phut = p; ve(); if (++lan % 4 === 0 && !document.hidden) layCan(); nguonCan(); tvCan(); } }, 1000);
+  setInterval(() => { if (TAP || S.v === 'tap-trung') veTap(); const p = nayP(); if (p !== phut) { phut = p; ve(); if (++lan % 4 === 0 && !document.hidden) Promise.resolve(layCan()).then(() => khiSan(nhanTich)); nguonCan(); tvCan(); } }, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { ve(); layCan(); nguonCan(); } });
   let hr = 0; addEventListener('resize', () => { clearTimeout(hr); hr = setTimeout(ve, 120); });
   if (!window.claude || !claude.use) { S.gg = 'khong'; S.khongLuu = 'Mở trang trong Claude để lưu dữ liệu.'; return ve(); }
   if (TAI) { $('#nv-b').checked = false; $('#nv-b').closest('label').hidden = true; }
   if (RIENG) { RIENG.doiLich = () => { thang.clear(); EV = null; layCan(true); }; RIENG.khiDoi = ve; if (RIENG.gui) { const g = RIENG.gui; RIENG.gui = ''; khiSan(() => setTimeout(() => nhanDL(g, 1), 50)); } if (!TAI) khiSan(() => { for (const e of RIENG.donLich()) taoEv(e); }); RIENG.ranh = () => !HOP.open && !TAP && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ''); RIENG.batDau(); }
-  noiKho(); claude.use('mcp').catch(() => null).then(m => { mcp = m; if (!m) { S.gg = 'khong'; return ve(); } layCan(); khiSan(() => { nguonCan(); setTimeout(tvCan, 4000); }); });
+  noiKho(); claude.use('mcp').catch(() => null).then(m => { mcp = m; if (!m) { S.gg = 'khong'; return ve(); } Promise.resolve(layCan()).then(() => khiSan(nhanTich)); khiSan(() => { nguonCan(); setTimeout(tvCan, 4000); }); });
   if (!RIENG) aiSan = claude.use('sample').catch(() => null).then(s => { ai = s; S.aiXong = 1; ve(); if (s) s.limits().then(l => { S.aiAnh = !!(l && l.images); }).catch(() => { }); });
 };
 const hot = window.claude && claude.hot;

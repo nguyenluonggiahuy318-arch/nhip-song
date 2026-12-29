@@ -78,7 +78,7 @@ const bao = (chu, nutChu, f) => {
 };
 
 // ---------- Sự kiện ----------
-let EV = null; // mọi sự kiện sau khi áp thay đổi chờ gửi
+let EV = null, evL = ''; // mọi sự kiện sau khi áp thay đổi chờ gửi, tính lại mỗi phút vì tên bài phụ thuộc giờ hiện tại
 const thang = new Map; // 'YYYY-MM' -> {luc, g, x} lấy trực tiếp từ Google trong lần mở này
 const LOPRE = /lich hoc hk|\bcs ?[12]\b|gdqp|quoc phong/, LOPTEN = /^(lop|thi|hoc bu|kiem tra)\b/;
 const xet = e => {
@@ -87,7 +87,7 @@ const xet = e => {
   return { ...e, ten, g, cl, x: /^\s*✅/u.test(n), b: /^\s*❌/u.test(n), nghi: /\(.*nghỉ\)$/i.test(ten), cod: /Lịch cố định/.test(m) || !!e.r };
 };
 const tatCa = () => {
-  if (EV) return EV;
+  const ph = vn().slice(0, 16); if (EV && evL === ph) return EV; evL = ph;
   const m = new Map;
   // tháng nào đã lấy trực tiếp thì bản lưu của tháng đó không dùng nữa
   const co = new Set([...thang.keys()]);
@@ -96,11 +96,11 @@ const tatCa = () => {
   for (const [, o] of ds('op').sort((a, b) => a[1].luc - b[1].luc)) {
     if (o.k === 'xoa') m.delete(o.e); else if (o.k === 'tao') m.set(o.e, { i: o.e, ...o.d, cho: 1 }); else if (m.has(o.e)) m.set(o.e, { ...m.get(o.e), ...o.d, cho: 1 });
   }
-  return EV = new Map([...m].map(([k, e]) => [k, xet(e)]).filter(([, e]) => e.g !== 'nv'));
+  EV = new Map([...m].map(([k, e]) => [k, xet(e)]).filter(([, e]) => e.g !== 'nv')); ganBai(EV); return EV;
 };
 const trongNgay = y => [...tatCa().values()].filter(e => e.a == null ? e.y <= y && y < (e.q || cong(e.y, 1)) : e.y === y).sort((p, q) => (p.a ?? -1) - (q.a ?? -1) || (p.z || 0) - (q.z || 0));
 const daQua = e => e.y < nayY() || e.y === nayY() && e.a != null && e.z <= nayP();
-const viecLo = () => [...tatCa().values()].filter(e => e.g === 'hoc' && e.a != null && !e.x && !e.b && daQua(e) && cach(e.y, nayY()) <= 14).sort((a, b) => a.y < b.y ? -1 : a.y > b.y ? 1 : a.a - b.a);
+const viecLo = () => [...tatCa().values()].filter(e => e.g === 'hoc' && !e.dc && e.a != null && !e.x && !e.b && daQua(e) && cach(e.y, nayY()) <= 14).sort((a, b) => a.y < b.y ? -1 : a.y > b.y ? 1 : a.a - b.a);
 const coCaNgay = y => trongNgay(y).some(e => e.a == null && e.y === y); // mốc trùng ngày với sự kiện cả ngày thì chỉ hiện sự kiện
 const nhacNgay = y => ds('nhac').filter(([, v]) => v.y === y && !v.x && !(v.moc && coCaNgay(y)));
 
@@ -123,7 +123,7 @@ const xoaEv = (i, chu) => {
 };
 // Việc đầu tiên trùng giờ, để báo khi thêm hoặc dời
 const trung = (y, a, z, tru) => trongNgay(y).find(e => e.a != null && e.i !== tru && !e.f && !e.b && !e.nghi && e.a < z && e.z > a);
-const danhDau = (i, k) => { const e = tatCa().get(i); if (!e) return; const goc = e.n.replace(/^[\s✅❌]+/u, ''), n = k === 'x' && !e.x ? '✅ ' + goc : k === 'b' && !e.b ? '❌ ' + goc : goc; suaEv(i, { n }, n === goc ? 'Đã bỏ dấu ' + e.ten : k === 'x' ? 'Xong: ' + e.ten : 'Đã bỏ: ' + e.ten); };
+const danhDau = (i, k) => { const e = tatCa().get(i); if (!e) return; if (k === 'x' && e.bai && e.bai.k >= 0) return tichBai(e.bai.mu, e.bai.k, !e.x, e); const goc = e.n.replace(/^[\s✅❌]+/u, ''), n = k === 'x' && !e.x ? '✅ ' + goc : k === 'b' && !e.b ? '❌ ' + goc : goc; suaEv(i, { n }, n === goc ? 'Đã bỏ dấu ' + e.ten : k === 'x' ? 'Xong: ' + e.ten : 'Đã bỏ: ' + e.ten); };
 const doiGio = (i, y, a, chu) => { const e = tatCa().get(i); if (!e) return; const d = e.a == null ? { y, q: cong(y, cach(e.y, e.q || cong(e.y, 1))) } : { y, a, z: a + e.z - e.a }; const t = e.a != null && trung(y, a, d.z, i); suaEv(i, d, chu || 'Đã dời sang ' + ngayGan(y).toLowerCase() + (e.a == null ? '' : ' ' + gio(a)) + (t ? ', trùng với ' + t.ten : '')); };
 
 const goi = r => { let p = r && r.payload; if (p === undefined || p === null) { const c = ((r && r.content) || []).find(c => c.type === 'text'); p = c && c.text; } if (typeof p === 'string') try { p = JSON.parse(p); } catch (e) { p = {}; } return p || {}; };

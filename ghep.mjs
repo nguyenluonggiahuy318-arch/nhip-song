@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const doc = f => readFileSync(new URL('src/' + f, import.meta.url), 'utf8').trimEnd() + '\n', ra = (f, s) => { writeFileSync(new URL(f, import.meta.url), s); console.log(f, Buffer.byteLength(s)); };
 const thay = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('không thấy đúng một lần: ' + a); return s.split(a).join(b); };
-const TEN = ['1-nen.js', '2-canh.js', '3-trang.js', 'the-san.js', '4-on.js', '5-nguon.js', 'tai-lieu.js', '6-mo.js'], css = doc('kieu.css'), js = TEN.map(doc).join('\n'), jsR = [...TEN.slice(0, -1), 'nen-hoc.js', TEN.at(-1)].map(doc).join('\n'), khung = doc('khung.html');
+const TEN = ['1-nen.js', '2-canh.js', '3-trang.js', 'the-san.js', '4-on.js', '5-nguon.js', 'tai-lieu.js', 'lo-trinh.js', 'bai.js', '6-mo.js'], css = doc('kieu.css'), js = TEN.map(doc).join('\n'), jsR = [...TEN.slice(0, -1), 'nen-hoc.js', TEN.at(-1)].map(doc).join('\n'), khung = doc('khung.html');
 for (const s of [css, jsR]) if (/<\/(script|style)/i.test(s)) throw new Error('có thẻ đóng');
 
 const TC = new URL('trang-cu.txt', import.meta.url), cu = existsSync(TC) ? readFileSync(TC, 'utf8').trim() : '';
@@ -37,7 +37,7 @@ if (/KIEU|TRANG\*/.test(k) || /<script>|<style>/.test(k)) throw new Error('chưa
 // Web riêng chỉ giữ bốn mục: thêm mục Nên học, đánh dấu để ẩn phần Ghi nhanh
 k = thay(thay(thay(k, '<body>', '<body class="gon">'), 'href="#tong-quan" data-v="tong-quan"', 'href="#nen-hoc" data-v="nen-hoc"'), '    <section class="v lich" id="v-lich"', `    <section class="v" id="v-nen-hoc" hidden>
       <div class="tieude"><h1>Nên học</h1></div>
-      <div class="haicot"><div class="cot"><div class="the" id="nh-1"></div><div class="the" id="nh-3"></div></div><div class="the" id="nh-2"></div></div>
+      <div class="haicot"><div class="cot"><div class="the" id="nh-0" hidden></div><div class="the" id="nh-1"></div><div class="the" id="nh-3"></div></div><div class="the" id="nh-2"></div></div>
     </section>
     <section class="v lich" id="v-lich"`);
 ra('docs/index.html', k); ra('docs/kieu.css', kieu); ra('docs/trang.js', app);
